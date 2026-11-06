@@ -439,6 +439,9 @@ export type Guide = {
 
 export const guidesLabel = "E-invoicing guides";
 
+/** Above the heading on the tool pages: the way back to /einvoice. */
+export const backLink = { label: "E-invoicing", href: routes.einvoice };
+
 export const guides: Guide[] = [
   {
     slug: "spreadsheet-invoices",

@@ -3,7 +3,7 @@ import { Block } from "@/components/blocks";
 import { Container, GradientField, Heading, Link, Section, Text } from "@/components/ui";
 import { BookDemo } from "@/components/sections/BookDemo";
 import { HubSpotContactForm } from "@/components/sections/HubSpotContactForm";
-import { callback, callbackEmbed } from "@/content/einvoice";
+import { backLink, callback, callbackEmbed } from "@/content/einvoice";
 import { routes } from "@/content/site";
 
 /** The opening of a tool page: its one h1, a lede, and the tool under it. */
@@ -12,7 +12,10 @@ export function ToolHero({ heading, lede, children }: { heading: string; lede: s
     <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-md) sm:pt-20 lg:pt-24">
       <GradientField />
       <Container width="wide" className="relative">
-        <Heading level={1} size="3xl" className="max-w-[20ch] text-balance">
+        <Link href={backLink.href} className="inline-flex min-h-11 items-center text-base">
+          {backLink.label}
+        </Link>
+        <Heading level={1} size="3xl" className="mt-4 max-w-[20ch] text-balance">
           {heading}
         </Heading>
         <Text tone="muted" size="lg" className="mt-8 max-w-[60ch]">
