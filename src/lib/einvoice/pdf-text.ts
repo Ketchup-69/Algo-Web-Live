@@ -59,7 +59,7 @@ function loadLibrary(): Promise<PdfJs> {
 }
 
 /** Text items from every page, for groupLines. */
-export async function pdfText(bytes: Uint8Array): Promise<string[] | "image-only"> {
+export async function pdfText(bytes: Uint8Array, onPage?: (done: number, pages: number) => void): Promise<string[] | "image-only"> {
   const pdfjs = await loadLibrary();
   // The library takes ownership of the bytes it is given; it gets its own copy.
   const task = pdfjs.getDocument({ data: bytes.slice(), disableFontFace: true, stopAtErrors: false });
@@ -73,6 +73,7 @@ export async function pdfText(bytes: Uint8Array): Promise<string[] | "image-only
         if ("str" in item) items.push({ str: item.str, x: item.transform[4], y: item.transform[5] });
       }
       lines.push(...groupLines(items));
+      onPage?.(page, doc.numPages);
     }
     return lines.join("").trim() === "" ? "image-only" : lines;
   } finally {
@@ -81,14 +82,20 @@ export async function pdfText(bytes: Uint8Array): Promise<string[] | "image-only
   }
 }
 
-/** Reads each PDF in turn. `onProgress` gets the count done so far. */
-export async function readPdfs(pdfs: { name: string; bytes: Uint8Array | null }[], onProgress: (done: number) => void): Promise<PdfFile[]> {
+/**
+ * Reads each PDF in turn. `onProgress` gets the files finished so far, and
+ * the share of the current file read (0 to 1), page by page.
+ */
+export async function readPdfs(
+  pdfs: { name: string; bytes: Uint8Array | null }[],
+  onProgress: (done: number, current: number) => void,
+): Promise<PdfFile[]> {
   const out: PdfFile[] = [];
   for (const [index, pdf] of pdfs.entries()) {
     if (!pdf.bytes) out.push({ name: pdf.name, lines: null, error: "unreadable" });
     else {
       try {
-        const text = await pdfText(pdf.bytes);
+        const text = await pdfText(pdf.bytes, (page, pages) => onProgress(index, page / pages));
         out.push(text === "image-only" ? { name: pdf.name, lines: null, error: "image-only" } : { name: pdf.name, lines: text });
       } catch {
         out.push({ name: pdf.name, lines: null, error: "unreadable" });
@@ -96,7 +103,7 @@ export async function readPdfs(pdfs: { name: string; bytes: Uint8Array | null }[
       // Drop this file's bytes as soon as it has been read.
       pdf.bytes = null;
     }
-    onProgress(index + 1);
+    onProgress(index + 1, 0);
   }
   return out;
 }

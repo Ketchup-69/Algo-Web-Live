@@ -372,6 +372,10 @@ export const freeCheckTool = {
   },
   /** `{done}`, `{total}` are filled in. */
   readingPdfs: "Reading {done} of {total} PDFs.",
+  /** Shown while a spreadsheet or ZIP is opened. `{name}` is filled in. */
+  opening: "Opening {name}.",
+  /** The progress bar's name for screen readers. Nothing is uploaded: the files are read on this device. */
+  progressLabel: "Reading your files on this device",
   /** `{name}`, `{rows}` are filled in. */
   loaded: "{name}: {rows} rows.",
   mappingHeading: "Check the columns",

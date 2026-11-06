@@ -27,6 +27,41 @@ const letters = (index: number) => {
 const isFileLevel = (group: IssueGroup) => group.rule.startsWith("UAE-F");
 const isInvoiceLevel = (group: IssueGroup) => group.rule.startsWith("UAE-I");
 
+/**
+ * The progress bar while files are read. With a share it fills to match;
+ * without one (opening a ZIP or a spreadsheet) a short band moves along it.
+ * Transform only; still under reduced motion.
+ */
+function ReadProgress({ text, share }: { text: string; share: number | null }) {
+  const percent = share === null ? undefined : Math.round(Math.min(Math.max(share, 0), 1) * 100);
+  return (
+    <div className="mt-6 max-w-xl">
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="text-base font-medium text-fg tabular-nums [overflow-wrap:anywhere]">{text}</p>
+        {percent !== undefined ? <p className="text-sm text-fg-muted tabular-nums">{percent}%</p> : null}
+      </div>
+      <div
+        role="progressbar"
+        aria-label={copy.progressLabel}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={text}
+        className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-bg-subtle ring-1 ring-border ring-inset"
+      >
+        {percent !== undefined ? (
+          <div
+            className="h-full origin-left rounded-full bg-success transition-transform duration-200 ease-out motion-reduce:transition-none"
+            style={{ transform: `scaleX(${percent / 100})` }}
+          />
+        ) : (
+          <div className="progress-sweep h-full w-1/3 rounded-full bg-success" />
+        )}
+      </div>
+    </div>
+  );
+}
+
 type IssueRow = { key: string; severity: Severity; title: string; fix: string; found: string; examplesLabel?: string; examples: string[]; more: boolean };
 
 /** Findings, worst first: severity, what is wrong, how to fix it, where. */
@@ -148,7 +183,8 @@ export function FreeCheck() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<ReadError | PdfReadError | "mixed" | null>(null);
-  const [pdfProgress, setPdfProgress] = useState<{ done: number; total: number } | null>(null);
+  const [pdfProgress, setPdfProgress] = useState<{ done: number; total: number; current: number } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   const [pdfResult, setPdfResult] = useState<PdfCheckResult | null>(null);
   const [sellerTrn, setSellerTrn] = useState("");
   const [result, setResult] = useState<CheckResult | null>(null);
@@ -177,14 +213,17 @@ export function FreeCheck() {
 
     if (isPdfInput(files)) {
       setReading(true);
+      setOpening(files.length === 1 ? files[0].name : null);
       const collected = await collectPdfs(files);
+      setOpening(null);
       if ("error" in collected) {
         setReading(false);
         setError(collected.error);
         return;
       }
-      setPdfProgress({ done: 0, total: collected.pdfs.length });
-      const read = await readPdfs(collected.pdfs, (done) => setPdfProgress({ done, total: collected.pdfs.length }));
+      const total = collected.pdfs.length;
+      setPdfProgress({ done: 0, total, current: 0 });
+      const read = await readPdfs(collected.pdfs, (done, current) => setPdfProgress({ done, total, current }));
       setPdfResult(checkPdfInvoices(read));
       setPdfProgress(null);
       setReading(false);
@@ -197,7 +236,9 @@ export function FreeCheck() {
       return;
     }
     setReading(true);
+    setOpening(files[0].name);
     const read = await readInvoiceFile(files[0]);
+    setOpening(null);
     setReading(false);
     if ("error" in read) setError(read.error);
     else load(files[0].name, read.rows);
@@ -283,9 +324,10 @@ export function FreeCheck() {
         <p className="mt-6 text-sm text-fg-muted">{copy.privacyNote}</p>
         <div aria-live="polite">
           {reading ? (
-            <p className="mt-4 text-base text-fg tabular-nums">
-              {pdfProgress ? fill(copy.readingPdfs, pdfProgress) : copy.reading}
-            </p>
+            <ReadProgress
+              text={pdfProgress ? fill(copy.readingPdfs, pdfProgress) : opening ? fill(copy.opening, { name: opening }) : copy.reading}
+              share={pdfProgress ? (pdfProgress.done + pdfProgress.current) / pdfProgress.total : null}
+            />
           ) : null}
           {error ? (
             <p role="alert" className="mt-4 border-l-2 border-fg pl-3 text-base font-medium text-fg">
