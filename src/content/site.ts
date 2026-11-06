@@ -192,6 +192,7 @@ export const site: SiteConfig = {
         { label: "AlgoPO", href: routes.algopo },
         { label: "AlgoCash", href: routes.algocash },
         { label: "AlgoCapital AI", href: routes.algocapital },
+        { label: "AlgoInvoice", href: routes.einvoice },
         { label: "Custom AI Solutions", href: routes.custom },
       ],
     },
