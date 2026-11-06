@@ -10,7 +10,7 @@ import { groupLines, type PdfFile, type TextItem } from "./pdf-check";
 import { unzipBytes } from "./read-file";
 
 /** Limits that keep a browser tab responsive. */
-export const PDF_LIMITS = { files: 200, fileBytes: 10 * 1024 * 1024, zipBytes: 50 * 1024 * 1024 };
+export const PDF_LIMITS = { files: 200, fileBytes: 100 * 1024 * 1024, zipBytes: 100 * 1024 * 1024 };
 
 export type PdfReadError = "too-many" | "zip-too-large" | "zip-unreadable" | "no-pdfs";
 

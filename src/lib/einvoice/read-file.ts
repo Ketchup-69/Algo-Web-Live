@@ -159,8 +159,8 @@ export async function parseXlsx(buffer: ArrayBuffer): Promise<Rows> {
 
 export type ReadError = "too-large" | "unsupported" | "unreadable" | "empty";
 
-/** 10 MB: far more than a year of SME invoice lines, and safe for a browser tab. */
-export const MAX_BYTES = 10 * 1024 * 1024;
+/** 100 MB per file (owner decision, 7 Nov 2026). */
+export const MAX_BYTES = 100 * 1024 * 1024;
 
 export async function readInvoiceFile(file: File): Promise<{ rows: Rows } | { error: ReadError }> {
   if (file.size > MAX_BYTES) return { error: "too-large" };

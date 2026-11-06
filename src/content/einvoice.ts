@@ -355,18 +355,18 @@ export const fieldLabels: Record<Field, string> = {
 export const freeCheckTool = {
   fileLabel: "Choose files",
   fileHint:
-    "One CSV or XLSX file of invoice lines (up to 10 MB, first worksheet), or PDF invoices: one or more PDFs, or ZIPs of PDFs. Up to 200 PDFs of 10 MB each; ZIPs up to 50 MB.",
+    "CSV, XLSX, PDF or ZIP, up to 100 MB per file. Choose one spreadsheet of invoice lines (the first worksheet is checked), or your invoice PDFs: several at once, or in ZIP files. Up to 200 PDFs at a time.",
   sampleButton: "Try it with a sample file",
   sampleDownload: "Download the sample file",
   reading: "Reading the file.",
   errors: {
-    "too-large": "This file is larger than 10 MB. Split it by month and check each part.",
+    "too-large": "This file is larger than 100 MB. Split it by month and check each part.",
     unsupported: "Choose a .csv or .xlsx file. For an older .xls file, save it as .xlsx first.",
     unreadable: "We could not read this file. Save it again as .csv or .xlsx and try once more.",
     empty: "This file has no rows to check.",
     mixed: "Check a spreadsheet and PDFs separately: choose one spreadsheet, or PDFs and ZIPs.",
     "too-many": "That is more than 200 PDFs. Check them in smaller batches.",
-    "zip-too-large": "This ZIP is larger than 50 MB. Split it into smaller ZIPs.",
+    "zip-too-large": "This ZIP is larger than 100 MB. Split it into smaller ZIPs.",
     "zip-unreadable": "We could not open this ZIP. If it has a password, zip the PDFs again without one.",
     "no-pdfs": "We found no PDF files to check.",
   },
@@ -436,7 +436,7 @@ export const pdfRuleCopy: Record<PdfRuleId, { title: string; fix: string }> = {
   },
   "PDF-002": {
     title: "PDF could not be opened",
-    fix: "It may be damaged, password-protected or larger than 10 MB. Save it again without a password and try once more.",
+    fix: "It may be damaged, password-protected or larger than 100 MB. Save it again without a password and try once more.",
   },
   "PDF-003": {
     title: "No “Tax Invoice” title",
