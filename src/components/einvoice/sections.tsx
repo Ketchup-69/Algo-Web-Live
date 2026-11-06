@@ -66,7 +66,7 @@ export function ToolHero({
       <GradientField />
       <Container width="wide" className="relative">
         <Breadcrumb current={crumb} path={path} />
-        <Heading level={1} size="3xl" className="mt-4 max-w-[20ch] text-balance">
+        <Heading level={1} size="3xl" className="mt-4 max-w-none text-balance lg:whitespace-nowrap">
           {heading}
         </Heading>
         <Text tone="muted" size="lg" className="mt-8 max-w-[60ch]">

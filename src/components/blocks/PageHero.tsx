@@ -20,12 +20,15 @@ export function PageHero({
   size = "3xl",
   visual,
   wideVisual = false,
+  oneLineHeading = false,
 }: {
   copy: HeroCopy;
   size?: "3xl" | "4xl";
   visual?: ReactNode;
   /** Give the visual the larger share of the row (the home console). */
   wideVisual?: boolean;
+  /** Let a short headline run the full width, on one line where the screen allows. */
+  oneLineHeading?: boolean;
 }) {
   return (
     <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-md) sm:pt-20 lg:pt-24">
@@ -44,7 +47,7 @@ export function PageHero({
               <Heading
                 level={1}
                 size={size}
-                className={cn("text-balance", visual ? "max-w-[15ch]" : "max-w-[20ch]")}
+                className={cn("text-balance", oneLineHeading ? "max-w-none lg:whitespace-nowrap" : visual ? "max-w-[15ch]" : "max-w-[20ch]")}
                 data-hero-seq="headline"
               >
                 {copy.heading}

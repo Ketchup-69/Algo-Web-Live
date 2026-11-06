@@ -3,6 +3,7 @@ import { Callback } from "@/components/einvoice/sections";
 import {
   einvoiceAudience,
   einvoiceClosing,
+  einvoiceFaq,
   einvoiceHero,
   einvoiceMeta,
   einvoiceScope,
@@ -13,7 +14,18 @@ import {
 import { routes, site } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata = pageMetadata(einvoiceMeta);
+export const metadata = pageMetadata(einvoiceMeta, { absolute: true, canonical: routes.einvoice });
+
+const faqLd = () =>
+  JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: einvoiceFaq.items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  }).replace(/</g, "\\u003c");
 
 const jsonLd = () =>
   JSON.stringify({
@@ -36,7 +48,8 @@ export default function EinvoicePage() {
   return (
     <main id="main" className="flex-1">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd() }} />
-      <PageHero copy={einvoiceHero} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqLd() }} />
+      <PageHero copy={einvoiceHero} oneLineHeading />
 
       <Block copy={einvoiceSteps} tone="subtle">
         <Steps items={einvoiceSteps.items} columns={3} />
@@ -51,7 +64,18 @@ export default function EinvoicePage() {
         <Note className="mt-12 border-l-2 border-fg pl-5 text-base text-fg">{einvoiceScope}</Note>
       </Block>
 
-      <Callback tone="none" />
+      <Block copy={einvoiceFaq}>
+        <div className="flex max-w-[78ch] flex-col">
+          {einvoiceFaq.items.map((item) => (
+            <div key={item.question} className="border-t border-border py-6">
+              <h3 className="text-lg font-semibold text-fg">{item.question}</h3>
+              <p className="mt-2 text-base text-fg-muted">{item.answer}</p>
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      <Callback tone="subtle" />
 
       <CtaBand copy={einvoiceClosing} />
     </main>

@@ -4,7 +4,7 @@ import { freeCheckHero, freeCheckMeta, breadcrumb } from "@/content/einvoice";
 import { routes } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
 
-export const metadata = pageMetadata(freeCheckMeta);
+export const metadata = pageMetadata(freeCheckMeta, { absolute: true, canonical: routes.einvoiceFreeCheck });
 
 /** /einvoice/free-check: the invoice data check, run in the browser. */
 export default function FreeCheckPage() {

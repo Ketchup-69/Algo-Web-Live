@@ -16,16 +16,24 @@ import type { PdfRuleId } from "@/lib/einvoice/pdf-check";
 import type { ActionId, Answers, Group, ReadinessRules } from "@/lib/einvoice/readiness";
 import type { ClosingCopy, HeroCopy, Item, PageMeta, Related, SectionCopy } from "./types";
 import { contactEmbed } from "./contact";
+import { longDate } from "@/lib/einvoice/format";
 import { routes } from "./site";
 
 /* ------------------------------------------------------------------ */
 /* /einvoice                                                           */
 /* ------------------------------------------------------------------ */
 
+/*
+ * Titles are absolute (no site suffix), keyword first and under 60
+ * characters; descriptions under 160. Words people search for: UAE
+ * e-invoicing, deadline, penalties, Accredited Service Provider, TRN, VAT,
+ * tax invoice, PDF.
+ */
+
 export const einvoiceMeta: PageMeta = {
-  title: "UAE e-invoicing readiness",
+  title: "UAE E-Invoicing Readiness for SMEs | Algomotive",
   description:
-    "Algomotive gets UAE small and mid-sized businesses ready for e-invoicing: we check, clean and map your invoice data for the Accredited Service Provider you choose.",
+    "Get ready for UAE e-invoicing: deadlines, penalties and a free invoice check. We clean and map your invoice data for your Accredited Service Provider.",
 };
 
 export const einvoiceHero: HeroCopy = {
@@ -132,9 +140,9 @@ export const einvoiceService = {
 /* ------------------------------------------------------------------ */
 
 export const readinessMeta: PageMeta = {
-  title: "E-invoicing readiness check",
+  title: "UAE E-Invoicing Deadline and Penalty Checker | Algomotive",
   description:
-    "Six questions to see your UAE e-invoicing deadlines, what to do next and the penalties that apply if you are not ready.",
+    "When must your business start UAE e-invoicing? Six questions show your deadlines, the penalties for being late and what to do next. Free, no sign-up.",
 };
 
 export const readinessHero = {
@@ -158,6 +166,53 @@ export const readinessRules: ReadinessRules & { placeholder: true } = {
   perMonthNoSystem: 5000,
   perInvoice: 100,
   perInvoiceMonthlyCap: 5000,
+};
+
+/**
+ * Questions people search for, answered on /einvoice and marked up as an
+ * FAQPage. Dates and amounts come from `readinessRules`, so the answers and
+ * the readiness check never disagree.
+ */
+const d = readinessRules.deadlines;
+const aed = (n: number) => `AED ${n.toLocaleString("en-GB")}`;
+export const einvoiceFaq: SectionCopy & { items: { question: string; answer: string }[] } = {
+  id: "faq",
+  heading: "UAE e-invoicing: common questions.",
+  items: [
+    {
+      question: "When does e-invoicing start in the UAE?",
+      answer: `Businesses with annual revenue of AED 50 million or more must issue e-invoices from ${longDate(d.large.liveFrom)}, with an Accredited Service Provider appointed by ${longDate(d.large.aspBy)}. Businesses under AED 50 million follow from ${longDate(d.other.liveFrom)} (provider by ${longDate(d.other.aspBy)}), and government entities from ${longDate(d.government.liveFrom)} (provider by ${longDate(d.government.aspBy)}).`,
+    },
+    {
+      question: "Who has to use e-invoicing?",
+      answer:
+        "Businesses in the UAE that invoice other businesses or government. Sales only to consumers are not in the first phase.",
+    },
+    {
+      question: "What are the penalties for not being ready?",
+      answer: `Up to ${aed(readinessRules.perMonthNoSystem)} for each month without an e-invoicing system once it is required, and ${aed(readinessRules.perInvoice)} for each invoice not issued electronically, up to ${aed(readinessRules.perInvoiceMonthlyCap)} a month.`,
+    },
+    {
+      question: "What is an Accredited Service Provider?",
+      answer:
+        "A provider approved by the Ministry of Finance to exchange e-invoices on your behalf. You appoint one. We are not one: we prepare your invoice data for the provider you choose.",
+    },
+    {
+      question: "Can I keep making invoices in spreadsheets?",
+      answer:
+        "For now, yes, but every invoice has to reach your provider as structured data. Every field the format needs has to be in your sheet, filled in the same way on every row.",
+    },
+    {
+      question: "Can I check my PDF invoices?",
+      answer:
+        "Yes. The free invoice check reads PDF invoices, several at once or in a ZIP, and looks for the tax invoice essentials: the title, TRNs, invoice number, date, customer, and a subtotal, VAT and total that add up.",
+    },
+    {
+      question: "Is my invoice data uploaded when I use the free check?",
+      answer:
+        "No. The check runs in your browser. Your files are not uploaded, stored or sent anywhere, no AI reads them, and they are cleared from the page once checked.",
+    },
+  ],
 };
 
 type Choice<K extends keyof Answers> = { value: Answers[K]; label: string };
@@ -266,9 +321,9 @@ export const readinessResult = {
 /* ------------------------------------------------------------------ */
 
 export const freeCheckMeta: PageMeta = {
-  title: "Free e-invoicing data check",
+  title: "Free UAE E-Invoice Data Checker for PDF and CSV | Algomotive",
   description:
-    "Check your sales invoices, as a spreadsheet or as PDFs, against the UAE e-invoicing data rules. It runs in your browser: files are never uploaded.",
+    "Check your invoices for UAE e-invoicing: TRNs, VAT, dates and totals in PDFs, ZIPs, CSV or XLSX files. It runs in your browser; nothing is uploaded.",
 };
 
 export const freeCheckHero = {
@@ -494,6 +549,8 @@ export type GuideSection = { heading: string; paragraphs: string[]; list?: strin
 
 export type Guide = {
   slug: string;
+  /** The guide's short name in the breadcrumb. */
+  crumb: string;
   meta: PageMeta;
   title: string;
   lede: string;
@@ -514,8 +571,9 @@ export const breadcrumb = {
 export const guides: Guide[] = [
   {
     slug: "spreadsheet-invoices",
+    crumb: "Spreadsheet invoices",
     meta: {
-      title: "UAE e-invoicing with spreadsheet invoices",
+      title: "UAE E-Invoicing with Spreadsheet Invoices | Algomotive",
       description:
         "What has to change when your invoices are made in spreadsheets, the data problems we see most, and where to start.",
     },

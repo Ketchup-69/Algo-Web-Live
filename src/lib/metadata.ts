@@ -15,9 +15,13 @@ const SOCIAL_CARD = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/opengraph-image.
  * layout, so every field the card needs, image included, is restated here.
  * `absolute` skips the layout's title template (the home page).
  */
-export function pageMetadata(meta: PageMeta, options?: { absolute?: boolean; index?: boolean }): Metadata {
+export function pageMetadata(
+  meta: PageMeta,
+  options?: { absolute?: boolean; index?: boolean; /** The page's own path, as its canonical address. */ canonical?: string },
+): Metadata {
   return {
     title: options?.absolute ? { absolute: meta.title } : meta.title,
+    ...(options?.canonical ? { alternates: { canonical: `${site.url.replace(/\/$/, "")}${options.canonical}` } } : {}),
     description: meta.description,
     openGraph: {
       title: meta.title,

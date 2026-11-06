@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/einvoice/guides/[
   const { slug } = await params;
   const guide = find(slug);
   if (!guide) return {};
-  const metadata = pageMetadata(guide.meta);
+  const metadata = pageMetadata(guide.meta, { absolute: true, canonical: `${routes.einvoice}guides/${guide.slug}/` });
   return { ...metadata, openGraph: { ...metadata.openGraph, type: "article", publishedTime: guide.published } };
 }
 
@@ -47,7 +47,7 @@ export default async function GuidePage({ params }: PageProps<"/einvoice/guides/
       <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-sm) sm:pt-20 lg:pt-24">
         <GradientField />
         <Container width="prose" className="relative">
-          <Breadcrumb current={guide.meta.title} path={`${routes.einvoice}guides/${guide.slug}/`} />
+          <Breadcrumb current={guide.crumb} path={`${routes.einvoice}guides/${guide.slug}/`} />
           <Heading level={1} size="3xl" className="mt-4 text-balance">
             {guide.title}
           </Heading>
