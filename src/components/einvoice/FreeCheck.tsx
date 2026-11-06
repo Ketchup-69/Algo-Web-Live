@@ -2,15 +2,17 @@
 
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { cn } from "@/lib/cn";
-import { Button, Status, type StatusTone } from "@/components/ui";
+import { Button, Link, Status, type StatusTone } from "@/components/ui";
 import { Icon } from "@/components/product/Icon";
-import { fieldLabels, freeCheckTool as copy, pdfResults, pdfRuleCopy, ruleCopy } from "@/content/einvoice";
+import { costNote, fieldLabels, freeCheckTool as copy, pdfResults, pdfRuleCopy, readinessRules, ruleCopy } from "@/content/einvoice";
+
+import { estimatePenalty } from "@/lib/einvoice/penalty";
 import { FIELDS, REQUIRED, detectHeaderRow, proposeMapping, type Field, type Mapping } from "@/lib/einvoice/fields";
 import { runCheck, type CheckResult, type IssueGroup, type Severity } from "@/lib/einvoice/check";
 import { readInvoiceFile, type ReadError, type Rows } from "@/lib/einvoice/read-file";
 import { SAMPLE_FILENAME, sampleCsv, sampleRows } from "@/lib/einvoice/sample";
 import { uaeToday } from "@/lib/einvoice/readiness";
-import { fill } from "@/lib/einvoice/format";
+import { fill, wholeAmount } from "@/lib/einvoice/format";
 import { checkPdfInvoices, type PdfCheckResult } from "@/lib/einvoice/pdf-check";
 import { collectPdfs, isPdfInput, readPdfs, type PdfReadError } from "@/lib/einvoice/pdf-text";
 import { Panel, controlClass } from "./fields";
@@ -64,6 +66,27 @@ function ReadProgress({ text, share }: { text: string; share: number | null }) {
   );
 }
 
+/** What the errors could cost after go-live: shown only when invoices have errors. */
+function CostNote({ byMonth }: { byMonth: Record<string, number> }) {
+  const estimate = estimatePenalty(byMonth, readinessRules);
+  if (!estimate) return null;
+  return (
+    <section className="mt-8 rounded-card border border-border-strong bg-bg-subtle p-5 sm:p-6">
+      <h3 className="text-lg font-semibold text-fg">{costNote.heading}</h3>
+      <p className="mt-2 text-base text-fg">
+        {fill(costNote.body, { each: wholeAmount(readinessRules.perInvoice), cap: wholeAmount(readinessRules.perInvoiceMonthlyCap) })}
+      </p>
+      <p className="mt-3 text-base text-fg tabular-nums">
+        {estimate.invoices === 1 ? costNote.countOne : fill(costNote.count, { count: estimate.invoices })}{" "}
+        <strong className="font-semibold">{fill(costNote.estimate, { amount: wholeAmount(estimate.perMonth) })}</strong>
+      </p>
+      <p className="mt-3 text-sm text-fg-muted">
+        {costNote.note} <Link href={costNote.link.href}>{costNote.link.label}</Link>
+      </p>
+    </section>
+  );
+}
+
 type IssueRow = { key: string; severity: Severity; title: string; fix: string; found: string; examplesLabel?: string; examples: string[]; more: boolean };
 
 /** Findings, worst first: severity, what is wrong, how to fix it, where. */
@@ -114,6 +137,8 @@ function PdfResults({ result }: { result: PdfCheckResult }) {
           ))}
         </dl>
       </div>
+
+      <CostNote byMonth={result.errorInvoicesByMonth} />
 
       {result.groups.length === 0 ? (
         <p className="mt-8 text-base font-semibold text-fg">{copy.noIssues}</p>
@@ -543,6 +568,8 @@ export function FreeCheck() {
                 ))}
               </dl>
             </div>
+
+            <CostNote byMonth={result.errorInvoicesByMonth} />
 
             {result.groups.length === 0 ? (
               <p className="mt-8 text-base font-semibold text-fg">{copy.noIssues}</p>

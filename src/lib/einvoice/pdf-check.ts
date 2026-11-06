@@ -202,6 +202,8 @@ export type PdfCheckResult = {
   readyFiles: number;
   groups: PdfIssueGroup[];
   counts: Record<Severity, number>;
+  /** Files with at least one error, by month of the invoice date ("" when unknown). */
+  errorInvoicesByMonth: Record<string, number>;
 };
 
 const EXAMPLES = 8;
@@ -259,5 +261,12 @@ export function checkPdfInvoices(files: PdfFile[]): PdfCheckResult {
   const counts = { error: 0, warning: 0, info: 0 };
   for (const group of sorted) counts[group.severity] += group.count;
 
-  return { files: results, readyFiles: results.filter((r) => r.ready).length, groups: sorted, counts };
+  const errorInvoicesByMonth: Record<string, number> = {};
+  for (const result of results) {
+    if (result.ready) continue;
+    const month = result.invoice?.date?.slice(0, 7) ?? "";
+    errorInvoicesByMonth[month] = (errorInvoicesByMonth[month] ?? 0) + 1;
+  }
+
+  return { files: results, readyFiles: results.filter((r) => r.ready).length, groups: sorted, counts, errorInvoicesByMonth };
 }

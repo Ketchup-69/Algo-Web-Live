@@ -421,6 +421,24 @@ export const freeCheckTool = {
   privacyNote: "Files stay on this device. Nothing is uploaded.",
 };
 
+/**
+ * Under the findings when invoices have errors: what that could cost after
+ * go-live. Amounts are filled in from `readinessRules`; the estimate is
+ * invoices with errors per month × the per-invoice penalty, capped per month.
+ */
+export const costNote = {
+  heading: "What this could cost",
+  /** `{each}`, `{cap}` are filled in. */
+  body: "Invoices with errors like these are likely to be rejected by your provider. After your go-live date, an invoice not issued electronically can carry a penalty of AED {each}, up to AED {cap} a month.",
+  /** `{count}` is filled in. */
+  count: "In this file, {count} invoices have errors.",
+  countOne: "In this file, 1 invoice has errors.",
+  /** `{amount}` is filled in. */
+  estimate: "At this rate, that is up to AED {amount} a month.",
+  note: "An estimate from the published penalty amounts, not tax advice. Check the current rules with your tax adviser.",
+  link: { label: "See your deadlines", href: routes.einvoiceReadiness },
+};
+
 /** The PDF check's results. */
 export const pdfResults = {
   /** `{ready}`, `{total}` are filled in. */

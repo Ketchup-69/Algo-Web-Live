@@ -100,6 +100,8 @@ export type CheckResult = {
   readiness: number;
   groups: IssueGroup[];
   counts: Record<Severity, number>;
+  /** Invoices with at least one error, by month of issue ("2026-10"); "" when the date cannot be read. */
+  errorInvoicesByMonth: Record<string, number>;
 };
 
 const EXAMPLES = 8;
@@ -321,7 +323,20 @@ export function runCheck(
   const fileBlocked = ordered.some((g) => g.rule === "UAE-F-001");
   const cleanLines = fileBlocked ? 0 : lines.length - lineHasError.size;
 
+  // Invoices with an error, by month: the basis of the penalty estimate.
+  // A line with no invoice number counts as an invoice of its own.
+  const errorInvoicesByMonth: Record<string, number> = {};
+  const count = (date: string | null) => {
+    const month = date ? date.slice(0, 7) : "";
+    errorInvoicesByMonth[month] = (errorInvoicesByMonth[month] ?? 0) + 1;
+  };
+  for (const group of invoices.values()) {
+    if (fileBlocked || group.some((l) => lineHasError.has(l.row))) count(group.find((l) => l.date)?.date ?? null);
+  }
+  for (const line of lines) if (!line.invoiceNumber && (fileBlocked || lineHasError.has(line.row))) count(line.date);
+
   return {
+    errorInvoicesByMonth,
     lines: lines.length,
     invoices: invoices.size,
     cleanLines,

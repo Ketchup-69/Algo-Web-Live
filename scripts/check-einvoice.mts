@@ -12,6 +12,7 @@ import { detectHeaderRow, proposeMapping } from "../src/lib/einvoice/fields.ts";
 import { runCheck, type RuleId } from "../src/lib/einvoice/check.ts";
 import { assess, type ReadinessRules } from "../src/lib/einvoice/readiness.ts";
 import { sampleCsv, sampleRows } from "../src/lib/einvoice/sample.ts";
+import { estimatePenalty } from "../src/lib/einvoice/penalty.ts";
 
 let passed = 0;
 async function test(name: string, fn: () => void | Promise<void>) {
@@ -144,6 +145,11 @@ await test("sample finds every planted problem, and only those", () => {
   // Errors on rows 6, 7, 8, 9, 10 and 11: 5 of 11 clean.
   assert.equal(result.cleanLines, 5);
   assert.equal(result.readiness, 45);
+  // Invoices with errors: 1043, 1046, 1047 (October), 1048, CN-0087 (November), 1045 (31/02, no month).
+  assert.deepEqual(result.errorInvoicesByMonth, { "2026-10": 3, "": 1, "2026-11": 2 });
+  const estimate = estimatePenalty(result.errorInvoicesByMonth, { perInvoice: 100, perInvoiceMonthlyCap: 5000 })!;
+  assert.equal(estimate.invoices, 6);
+  assert.equal(estimate.perMonth.toNumber(), 300);
 });
 
 await test("missing columns block the file", () => {
@@ -154,6 +160,14 @@ await test("missing columns block the file", () => {
   assert.equal(result.readiness, 0);
   const withBox = runCheck(rows, 0, proposeMapping(rows[0]), { today: "2026-11-07", sellerTrn: "100482736150003" });
   assert.ok(!withBox.groups.some((g) => g.rule === "UAE-F-001" && g.field === "seller_trn"));
+});
+
+await test("penalty estimate", () => {
+  const rules = { perInvoice: 100, perInvoiceMonthlyCap: 5000 };
+  assert.equal(estimatePenalty({}, rules), null);
+  assert.equal(estimatePenalty({ "2026-10": 80 }, rules)!.perMonth.toNumber(), 5000);
+  assert.equal(estimatePenalty({ "": 7 }, rules)!.perMonth.toNumber(), 700);
+  assert.equal(estimatePenalty({ "2026-10": 4, "2026-11": 9, "": 30 }, rules)!.perMonth.toNumber(), 900);
 });
 
 await test("readiness", () => {
@@ -284,6 +298,7 @@ await test("PDF: problems are found", async () => {
   for (const rule of ["PDF-001", "PDF-003", "PDF-004", "PDF-005", "PDF-009", "PDF-011", "PDF-013"] as const) assert.ok(found.has(rule), rule);
   assert.ok(!found.has("PDF-012"), "VAT is still 5% of the subtotal");
   assert.equal(result.readyFiles, 0);
+  assert.deepEqual(result.errorInvoicesByMonth, { "2026-11": 2, "": 1 });
 });
 
 await test("ZIP of PDFs opens", async () => {
