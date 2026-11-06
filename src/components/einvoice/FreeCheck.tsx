@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { cn } from "@/lib/cn";
 import { Button, Status, type StatusTone } from "@/components/ui";
+import { Icon } from "@/components/product/Icon";
 import { fieldLabels, freeCheckTool as copy, pdfResults, pdfRuleCopy, ruleCopy } from "@/content/einvoice";
 import { FIELDS, REQUIRED, detectHeaderRow, proposeMapping, type Field, type Mapping } from "@/lib/einvoice/fields";
 import { runCheck, type CheckResult, type IssueGroup, type Severity } from "@/lib/einvoice/check";
@@ -200,11 +202,43 @@ export function FreeCheck() {
     requestAnimationFrame(() => mappingHeading.current?.focus());
   };
 
-  const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
+  const [dragging, setDragging] = useState(false);
+  /** Drag events fire on every child entered and left; count them. */
+  const dragDepth = useRef(0);
+
+  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const files = Array.from(input.files ?? []);
     // Let go of the browser's handle on the chosen files straight away.
     input.value = "";
+    void handleFiles(files);
+  };
+
+  const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
+  const onDragEnter = (event: DragEvent) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current++;
+    setDragging(true);
+  };
+  const onDragOver = (event: DragEvent) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+  const onDragLeave = () => {
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDragging(false);
+  };
+  const onDrop = (event: DragEvent) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    if (!reading) void handleFiles(Array.from(event.dataTransfer.files));
+  };
+
+  const handleFiles = async (files: File[]) => {
     if (files.length === 0) return;
     setResult(null);
     setPdfResult(null);
@@ -293,35 +327,65 @@ export function FreeCheck() {
   return (
     <div className="flex flex-col gap-8">
       <Panel>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <label htmlFor="invoice-file" className="text-base font-semibold text-fg">
-              {copy.fileLabel}
-            </label>
-            <p id="invoice-file-hint" className="mt-1 text-sm text-fg-muted">
-              {copy.fileHint}
-            </p>
-            <input
-              ref={fileInput}
-              id="invoice-file"
-              type="file"
-              multiple
-              accept=".csv,.xlsx,.pdf,.zip,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,application/zip"
-              aria-describedby="invoice-file-hint"
-              onChange={onFile}
-              className="mt-3 block w-full max-w-md text-base text-fg file:mr-4 file:h-11 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-surface file:px-4 file:font-semibold file:text-fg hover:file:bg-bg-subtle"
-            />
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button variant="secondary" onClick={() => load(SAMPLE_FILENAME, sampleRows())}>
-              {copy.sampleButton}
-            </Button>
-            <Button variant="ghost" onClick={downloadSample}>
-              {copy.sampleDownload}
-            </Button>
-          </div>
+        <div
+          onDragEnter={onDragEnter}
+          onDragOver={onDragOver}
+          onDragLeave={onDragLeave}
+          onDrop={onDrop}
+          className={cn(
+            "flex flex-col items-center rounded-card border-2 border-dashed px-6 py-10 text-center transition-colors sm:py-12",
+            dragging ? "border-fg bg-bg-subtle" : "border-border-strong",
+          )}
+        >
+          <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-control bg-tile-cyan text-fg">
+            <Icon name="inbox" className="size-6" />
+          </span>
+          <p className="mt-5 font-display text-xl font-semibold text-fg">{dragging ? copy.dropActive : copy.dropTitle}</p>
+          <p className="mt-1 text-base text-fg-muted">{copy.dropOr}</p>
+          <input
+            ref={fileInput}
+            id="invoice-file"
+            type="file"
+            multiple
+            accept=".csv,.xlsx,.pdf,.zip,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,application/zip"
+            aria-describedby="invoice-file-hint invoice-file-privacy"
+            onChange={onFile}
+            disabled={reading}
+            className="peer sr-only"
+          />
+          <label
+            htmlFor="invoice-file"
+            className={cn(
+              "mt-3 inline-flex h-12 cursor-pointer items-center justify-center rounded-control px-6 text-base font-semibold",
+              "bg-grad-primary text-accent-contrast shadow-control transition-opacity hover:opacity-90",
+              "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+              "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+            )}
+          >
+            {copy.fileLabel}
+          </label>
+          <ul id="invoice-file-hint" className="mt-6 flex flex-col gap-1 text-sm text-fg-muted">
+            {copy.fileHints.map((hint) => (
+              <li key={hint}>{hint}</li>
+            ))}
+          </ul>
+          <p id="invoice-file-privacy" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-fg">
+            <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full bg-tile-green text-fg">
+              <Icon name="lock" className="size-3.5" />
+            </span>
+            {copy.privacyNote}
+          </p>
         </div>
-        <p className="mt-6 text-sm text-fg-muted">{copy.privacyNote}</p>
+
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button variant="secondary" onClick={() => load(SAMPLE_FILENAME, sampleRows())} disabled={reading}>
+            {copy.sampleButton}
+          </Button>
+          <Button variant="ghost" onClick={downloadSample}>
+            {copy.sampleDownload}
+          </Button>
+        </div>
+
         <div aria-live="polite">
           {reading ? (
             <ReadProgress

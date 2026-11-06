@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { Button, Link, Status } from "@/components/ui";
-import { FeatureIcon } from "@/components/ui/FeatureIcon";
+import { Icon } from "@/components/product/Icon";
 import { BookDemo } from "@/components/sections/BookDemo";
 import { readinessForm as form, readinessResult as copy, readinessRules } from "@/content/einvoice";
 import { assess, uaeToday, type Answers, type Assessment } from "@/lib/einvoice/readiness";
@@ -131,7 +131,9 @@ export function ReadinessChecker() {
               <ul className="mt-4 flex flex-col gap-3">
                 {a.actions.map((id) => (
                   <li key={id} className="flex items-start gap-3 text-base text-fg">
-                    <FeatureIcon name="check" tone="green" size="sm" className="mt-[-0.1rem] size-6 shrink-0 rounded-full" />
+                    <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-tile-green text-fg">
+                      <Icon name="check" className="size-4" />
+                    </span>
                     <span>
                       {fill(copy.actions[id], { date: longDate(a.aspBy) })}
                       {id === "check_data" ? (

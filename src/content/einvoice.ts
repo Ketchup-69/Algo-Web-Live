@@ -354,8 +354,15 @@ export const fieldLabels: Record<Field, string> = {
 
 export const freeCheckTool = {
   fileLabel: "Choose files",
-  fileHint:
-    "CSV, XLSX, PDF or ZIP, up to 100 MB per file. Choose one spreadsheet of invoice lines (the first worksheet is checked), or your invoice PDFs: several at once, or in ZIP files. Up to 200 PDFs at a time.",
+  dropTitle: "Drop your files here",
+  dropOr: "or",
+  /** Shown while files are dragged over the drop area. */
+  dropActive: "Drop to check them",
+  fileHints: [
+    "One spreadsheet: CSV or XLSX",
+    "Or PDF invoices: several at once, or in ZIP files",
+    "Up to 100 MB per file, 200 PDFs at a time",
+  ],
   sampleButton: "Try it with a sample file",
   sampleDownload: "Download the sample file",
   reading: "Reading the file.",
@@ -411,8 +418,7 @@ export const freeCheckTool = {
   disclaimer:
     "This check covers common data problems. It is not tax advice, and it does not confirm that your invoices meet every e-invoicing requirement.",
   again: "Check another file",
-  privacyNote:
-    "Your files stay on this device and never leave this page. PDFs and ZIPs are cleared as soon as they have been read; a spreadsheet stays in the page while you adjust its columns. Close or reload the page and everything is gone.",
+  privacyNote: "Files stay on this device. Nothing is uploaded.",
 };
 
 /** The PDF check's results. */
