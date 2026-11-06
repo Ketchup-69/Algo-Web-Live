@@ -173,6 +173,11 @@ GitHub Pages.
 domain. It is set to `/Algo-Web-Live` in the workflow and empty everywhere else.
 Moving to an apex domain means blanking it and adding a `CNAME` — one line.
 
+`NEXT_PUBLIC_SITE_URL` is the site's own address (sitemap, robots.txt, canonical
+and social-card URLs, structured data). Unset, it falls back to the GitHub Pages
+demo address in `src/content/site.ts`; a server build sets it to the domain it
+is served on.
+
 `.nojekyll` is committed at `public/.nojekyll` and re-touched in the workflow.
 Without it Pages runs the output through Jekyll, which silently drops every
 `_next/` directory.

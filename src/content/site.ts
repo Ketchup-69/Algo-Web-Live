@@ -116,8 +116,10 @@ export const site: SiteConfig = {
   description:
     "Build intelligent agents, orchestrate complex workflows, and connect data, people and enterprise systems on one secure AI platform.",
 
-  // PLACEHOLDER: the demo address on GitHub Pages. Becomes https://www.algomotiveai.com at handover.
-  url: "https://ketchup-69.github.io/Algo-Web-Live",
+  // Set at build time by NEXT_PUBLIC_SITE_URL, so the test domain and the real
+  // one need no code edit. PLACEHOLDER: the fallback is the demo address on
+  // GitHub Pages; the live build sets https://www.algomotiveai.com.
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://ketchup-69.github.io/Algo-Web-Live",
 
   email: {
     sales: "sales@algomotiveai.com",
@@ -222,3 +224,9 @@ export const site: SiteConfig = {
     sampleNote: "Illustration with sample data.",
   },
 };
+
+/**
+ * Search engines index only the build for the real domain. The GitHub Pages
+ * demo and any test domain stay noindex without an edit (layout and robots.ts).
+ */
+export const indexable = site.url.replace(/\/$/, "") === "https://www.algomotiveai.com";

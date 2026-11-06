@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { fontVariables } from "@/lib/fonts";
 import { ThemeScript } from "@/components/ui";
 import { Nav, Footer } from "@/components/layout";
-import { site } from "@/content/site";
+import { indexable, site } from "@/content/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,10 +27,9 @@ export const metadata: Metadata = {
     title: `${site.name} AI Platform`,
     description: site.description,
   },
-  // DEMO BUILD (28 Oct 2026): the GitHub Pages demo must never be indexed, or
-  // A search engine may list a copy of the company site under a personal account.
-  // Flip to { index: true, follow: true } only when the site moves to the real domain.
-  robots: { index: false, follow: false },
+  // Only the build for the real domain is indexed: a search engine must never
+  // list the GitHub Pages demo, a copy under a personal account, or a test domain.
+  robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 /**

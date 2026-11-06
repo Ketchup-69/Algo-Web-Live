@@ -42,8 +42,8 @@ curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bas
 
 Then:
 
-1. **Code changes first** (one commit): leave `NEXT_PUBLIC_BASE_PATH` unset; set `site.url` to `https://www.algomotiveai.com` in `src/content/site.ts`; on launch day remove `robots: { index: false, follow: false }` in `src/app/layout.tsx` and change `disallow: "/"` to `allow: "/"` in `src/app/robots.ts`.
-2. **Build** and copy `out/` to `/var/www/algomotive`.
+1. **No code change for indexing:** search engines are allowed only when the build's address is `https://www.algomotiveai.com` (`indexable` in `src/content/site.ts`, used by `src/app/layout.tsx` and `src/app/robots.ts`). Every other build, the GitHub Pages demo and test domains included, stays noindex.
+2. **Build** with `NEXT_PUBLIC_SITE_URL=https://www.algomotiveai.com npm run build` (leave `NEXT_PUBLIC_BASE_PATH` unset) and copy `out/` to `/var/www/algomotive`.
 3. **Firewall:** `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
 4. **DNS:** A records for `algomotiveai.com` and `www` to the VM's IP.
 5. **nginx:** the server block below, then `sudo nginx -t && sudo systemctl reload nginx`.
@@ -80,6 +80,8 @@ server {
 }
 ```
 
+**Testing on a subdomain first:** build with `NEXT_PUBLIC_SITE_URL` set to the test address, put that name in `server_name`, (it stays noindex by itself, see step 1). At the move, rebuild with the `www` address and replace the test block with `return 301 https://www.algomotiveai.com$request_uri;` so shared test links keep working.
+
 Certbot adds the port 443 and HTTP-to-HTTPS lines to both blocks. Don't add a Content-Security-Policy without allowing the form provider and its spam check, or the contact form stops drawing.
 
 ## After launch
@@ -96,7 +98,7 @@ Certbot adds the port 443 and HTTP-to-HTTPS lines to both blocks. Don't add a Co
 
 | Where | What replaces it |
 | --- | --- |
-| `src/content/site.ts:90` | The real domain |
+| `src/content/site.ts:91` | Demo fallback for the site address; the live build sets `NEXT_PUBLIC_SITE_URL` |
 | `src/content/site.ts:147`, `src/components/layout/Footer.tsx:67` | Public profiles (LinkedIn first) |
 | `src/content/site.ts:151` | Footer legal name |
 | `src/content/privacy.ts:26`, `src/content/terms.ts:16` | Remove the draft notice on approval |
