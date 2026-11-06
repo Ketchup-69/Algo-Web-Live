@@ -224,3 +224,9 @@ export const site: SiteConfig = {
     sampleNote: "Illustration with sample data.",
   },
 };
+
+/**
+ * Search engines index only the build for the real domain. The GitHub Pages
+ * demo and any test domain stay noindex without an edit (layout and robots.ts).
+ */
+export const indexable = site.url.replace(/\/$/, "") === "https://www.algomotiveai.com";

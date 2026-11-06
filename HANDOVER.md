@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bas
 
 Then:
 
-1. **Code changes first** (one commit): on launch day remove `robots: { index: false, follow: false }` in `src/app/layout.tsx` and change `disallow: "/"` to `allow: "/"` in `src/app/robots.ts`.
+1. **No code change for indexing:** search engines are allowed only when the build's address is `https://www.algomotiveai.com` (`indexable` in `src/content/site.ts`, used by `src/app/layout.tsx` and `src/app/robots.ts`). Every other build, the GitHub Pages demo and test domains included, stays noindex.
 2. **Build** with `NEXT_PUBLIC_SITE_URL=https://www.algomotiveai.com npm run build` (leave `NEXT_PUBLIC_BASE_PATH` unset) and copy `out/` to `/var/www/algomotive`.
 3. **Firewall:** `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
 4. **DNS:** A records for `algomotiveai.com` and `www` to the VM's IP.
@@ -80,7 +80,7 @@ server {
 }
 ```
 
-**Testing on a subdomain first:** build with `NEXT_PUBLIC_SITE_URL` set to the test address, put that name in `server_name`, and keep the noindex settings from step 1 until the move to `www`. At the move, rebuild with the `www` address and replace the test block with `return 301 https://www.algomotiveai.com$request_uri;` so shared test links keep working.
+**Testing on a subdomain first:** build with `NEXT_PUBLIC_SITE_URL` set to the test address, put that name in `server_name`, (it stays noindex by itself, see step 1). At the move, rebuild with the `www` address and replace the test block with `return 301 https://www.algomotiveai.com$request_uri;` so shared test links keep working.
 
 Certbot adds the port 443 and HTTP-to-HTTPS lines to both blocks. Don't add a Content-Security-Policy without allowing the form provider and its spam check, or the contact form stops drawing.
 
