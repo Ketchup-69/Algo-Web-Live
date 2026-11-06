@@ -4,13 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run check:contrast && next build",
+    "build": "npm run check:contrast && npm run test:einvoice && next build",
     "start": "next start",
     "lint": "eslint",
-    "check:contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-contrast.mts"
+    "check:contrast": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-contrast.mts",
+    "test:einvoice": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-einvoice.mts"
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "decimal.js": "10.6.0",
     "gsap": "^3.15.0",
     "next": "16.4.3",
     "react": "19.2.8",

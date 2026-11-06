@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+import { Block } from "@/components/blocks";
+import { Container, GradientField, Heading, Link, Section, Text } from "@/components/ui";
+import { BookDemo } from "@/components/sections/BookDemo";
+import { HubSpotContactForm } from "@/components/sections/HubSpotContactForm";
+import { callback, callbackEmbed } from "@/content/einvoice";
+import { routes } from "@/content/site";
+
+/** The opening of a tool page: its one h1, a lede, and the tool under it. */
+export function ToolHero({ heading, lede, children }: { heading: string; lede: string; children: ReactNode }) {
+  return (
+    <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-md) sm:pt-20 lg:pt-24">
+      <GradientField />
+      <Container width="wide" className="relative">
+        <Heading level={1} size="3xl" className="max-w-[20ch] text-balance">
+          {heading}
+        </Heading>
+        <Text tone="muted" size="lg" className="mt-8 max-w-[60ch]">
+          {lede}
+        </Text>
+        <div className="mt-12">{children}</div>
+      </Container>
+    </Section>
+  );
+}
+
+/**
+ * The callback form, at `#callback` on every e-invoicing page: the CRM's
+ * e-invoicing form, with Book a demo beside it (einvoice/SPEC.md §3A).
+ */
+export function Callback({ tone = "subtle" }: { tone?: "subtle" | "none" }) {
+  return (
+    <Block copy={callback} tone={tone}>
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="flex flex-col items-start gap-5">
+          <BookDemo variant="secondary" size="lg" />
+          <Link href={routes.privacy} className="text-base">
+            {callback.privacy}
+          </Link>
+        </div>
+        <HubSpotContactForm embed={callbackEmbed} className="lg:justify-self-end" />
+      </div>
+    </Block>
+  );
+}

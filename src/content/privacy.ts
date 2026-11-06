@@ -47,7 +47,7 @@ export const privacyNotice: LegalDoc = {
       id: "scope",
       heading: "What this notice covers",
       blocks: [
-        "This notice covers this website, including the contact form. It does not cover the Customer Portal, or the personal data we handle for customers when we deliver our services.",
+        "This notice covers this website, including the contact form and the e-invoicing pages. It does not cover the Customer Portal, or the personal data we handle for customers when we deliver our services.",
       ],
     },
     {
@@ -56,6 +56,9 @@ export const privacyNotice: LegalDoc = {
       blocks: [
         // PLACEHOLDER: the form's fields, exactly as the CRM form has them
         "When you use the contact form, we collect what you enter in it: [the form's fields, for example your name, work email, company and message], and the option you choose under “What do you need?”.",
+        // PLACEHOLDER: the e-invoicing callback form's fields, exactly as the CRM form has them
+        "When you ask for a call back on the e-invoicing pages, we collect what you enter in that form: [the form's fields, for example your name, work email, phone number, company, the best time to call and your message]. It goes to the same CRM as the contact form.",
+        "The e-invoicing readiness check and free invoice check run entirely in your browser. Your answers, and any file you open in the free check, stay on your device: they are not uploaded, stored or sent to us or anyone else, and no AI reads them.",
         "When the contact page loads the form, the form service and its spam check receive standard technical data from your browser: your IP address, browser and device details, the address of the page, and the cookies listed below. The spam check, Google reCAPTCHA, collects hardware and software information, such as device and application data, and sends it to Google for analysis.",
         "When you choose “Book a demo”, the meeting scheduler, provided by HubSpot, opens in a window on the page. It loads only then, never with the page. To book a time you enter your details in it, [the scheduler's fields, for example your name and work email], and the slot you choose; these go to HubSpot, our CRM, and a calendar invitation is sent to you and to our team.",
         "This website has no analytics or advertising cookies. It keeps two small items in your browser's own storage, both listed below: your light or dark theme, if you choose one, and a flag that lets the contact page reload once if the form does not appear.",

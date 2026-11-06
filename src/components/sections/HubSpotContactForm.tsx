@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { contactEmbed as embed } from "@/content/contact";
+import { contactEmbed } from "@/content/contact";
 import { site } from "@/content/site";
 
 type Status = "loading" | "ready" | "failed";
@@ -46,7 +46,14 @@ const SKELETON = ["h-11", "h-11", "h-11", "h-11", "h-11", "h-11", "h-28"] as con
  * frame arrives but the form inside it never draws), the two addresses take
  * its place (§7: the email fallback).
  */
-export function HubSpotContactForm({ className }: { className?: string }) {
+export function HubSpotContactForm({
+  className,
+  embed = contactEmbed,
+}: {
+  className?: string;
+  /** Another CRM form of the same shape (the e-invoicing callback form). Defaults to the contact form. */
+  embed?: Pick<typeof contactEmbed, "scriptSrc" | "region" | "portalId" | "formId" | "loading" | "failed">;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("loading");
 
@@ -114,7 +121,7 @@ export function HubSpotContactForm({ className }: { className?: string }) {
       script.remove();
       container.replaceChildren();
     };
-  }, []);
+  }, [embed.scriptSrc]);
 
   // A load that worked clears the one-time reload flag for next time.
   useEffect(() => {

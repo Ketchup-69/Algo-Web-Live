@@ -19,7 +19,7 @@ export function Footer() {
     <footer className="bg-bg-subtle">
       <div aria-hidden="true" className="footer-rise" />
       <Container width="wide" className="pt-16 pb-(--space-section-sm)">
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] lg:gap-12">
+        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(4,minmax(0,1fr))] lg:gap-12">
           <div className="max-w-xs">
             <Logo withSubline gradientId="logo-gradient-footer" />
             <Text tone="muted" size="sm" className="mt-5">

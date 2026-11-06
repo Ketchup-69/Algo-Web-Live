@@ -28,6 +28,9 @@ export const routes = {
   /** Custom AI Solutions has no page of its own: the conversation starts on /contact. */
   custom: "/contact/",
   agentLaunch: "/#agent-launch",
+  einvoice: "/einvoice/",
+  einvoiceReadiness: "/einvoice/readiness/",
+  einvoiceFreeCheck: "/einvoice/free-check/",
   industries: "/#industries",
 } as const;
 
@@ -189,6 +192,14 @@ export const site: SiteConfig = {
         { label: "AlgoCash", href: routes.algocash },
         { label: "AlgoCapital AI", href: routes.algocapital },
         { label: "Custom AI Solutions", href: routes.custom },
+      ],
+    },
+    {
+      heading: "E-invoicing",
+      links: [
+        { label: "UAE e-invoicing", href: routes.einvoice },
+        { label: "Readiness check", href: routes.einvoiceReadiness },
+        { label: "Free invoice check", href: routes.einvoiceFreeCheck },
       ],
     },
   ],
