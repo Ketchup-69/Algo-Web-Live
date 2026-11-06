@@ -3,18 +3,69 @@ import { Block } from "@/components/blocks";
 import { Container, GradientField, Heading, Link, Section, Text } from "@/components/ui";
 import { BookDemo } from "@/components/sections/BookDemo";
 import { HubSpotContactForm } from "@/components/sections/HubSpotContactForm";
-import { backLink, callback, callbackEmbed } from "@/content/einvoice";
-import { routes } from "@/content/site";
+import { breadcrumb, callback, callbackEmbed } from "@/content/einvoice";
+import { routes, site } from "@/content/site";
 
-/** The opening of a tool page: its one h1, a lede, and the tool under it. */
-export function ToolHero({ heading, lede, children }: { heading: string; lede: string; children: ReactNode }) {
+/**
+ * Where this page sits: Home, E-invoicing, then the page itself (not a link).
+ * Also given to search engines as a BreadcrumbList.
+ */
+export function Breadcrumb({ current, path, className }: { current: string; path: string; className?: string }) {
+  const trail = [breadcrumb.home, breadcrumb.section];
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [...trail, { label: current, href: path }].map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.label,
+      item: `${site.url}${crumb.href}`,
+    })),
+  }).replace(/</g, "\\u003c");
+
+  return (
+    <nav aria-label={breadcrumb.label} className={className}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <ol className="flex flex-wrap items-center gap-x-2 text-base">
+        {trail.map((crumb) => (
+          <li key={crumb.href} className="flex items-center gap-x-2">
+            <Link href={crumb.href} className="inline-flex min-h-11 items-center">
+              {crumb.label}
+            </Link>
+            <span aria-hidden="true" className="text-fg-muted">
+              /
+            </span>
+          </li>
+        ))}
+        <li aria-current="page" className="inline-flex min-h-11 items-center text-fg-muted">
+          {current}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+/** The opening of a tool page: breadcrumb, its one h1, a lede, and the tool under it. */
+export function ToolHero({
+  heading,
+  lede,
+  crumb,
+  path,
+  children,
+}: {
+  heading: string;
+  lede: string;
+  /** This page's name in the breadcrumb. */
+  crumb: string;
+  /** This page's address, for the breadcrumb's structured data. */
+  path: string;
+  children: ReactNode;
+}) {
   return (
     <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-md) sm:pt-20 lg:pt-24">
       <GradientField />
       <Container width="wide" className="relative">
-        <Link href={backLink.href} className="inline-flex min-h-11 items-center text-base">
-          {backLink.label}
-        </Link>
+        <Breadcrumb current={crumb} path={path} />
         <Heading level={1} size="3xl" className="mt-4 max-w-[20ch] text-balance">
           {heading}
         </Heading>

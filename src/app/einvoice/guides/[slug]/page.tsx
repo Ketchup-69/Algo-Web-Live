@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { Block, RelatedLinks } from "@/components/blocks";
-import { Callback } from "@/components/einvoice/sections";
-import { Container, GradientField, Heading, Link, Section, Text } from "@/components/ui";
-import { guideNext, guideNextHeading, guides, guidesLabel } from "@/content/einvoice";
+import { Breadcrumb, Callback } from "@/components/einvoice/sections";
+import { Container, GradientField, Heading, Section, Text } from "@/components/ui";
+import { guideNext, guideNextHeading, guides } from "@/content/einvoice";
 import { routes, site } from "@/content/site";
 import { longDate } from "@/lib/einvoice/format";
 import { pageMetadata } from "@/lib/metadata";
@@ -47,10 +47,8 @@ export default async function GuidePage({ params }: PageProps<"/einvoice/guides/
       <Section spacing="none" className="relative overflow-hidden pt-14 pb-(--space-section-sm) sm:pt-20 lg:pt-24">
         <GradientField />
         <Container width="prose" className="relative">
-          <Link href={routes.einvoice} className="text-base">
-            {guidesLabel}
-          </Link>
-          <Heading level={1} size="3xl" className="mt-6 text-balance">
+          <Breadcrumb current={guide.meta.title} path={`${routes.einvoice}guides/${guide.slug}/`} />
+          <Heading level={1} size="3xl" className="mt-4 text-balance">
             {guide.title}
           </Heading>
           <Text tone="muted" size="sm" measure={false} className="mt-6 tabular-nums">

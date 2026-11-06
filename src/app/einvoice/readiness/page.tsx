@@ -1,6 +1,7 @@
 import { ReadinessChecker } from "@/components/einvoice/ReadinessChecker";
 import { Callback, ToolHero } from "@/components/einvoice/sections";
-import { readinessHero, readinessMeta } from "@/content/einvoice";
+import { readinessHero, readinessMeta, breadcrumb } from "@/content/einvoice";
+import { routes } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(readinessMeta);
@@ -9,7 +10,7 @@ export const metadata = pageMetadata(readinessMeta);
 export default function ReadinessPage() {
   return (
     <main id="main" className="flex-1">
-      <ToolHero heading={readinessHero.heading} lede={readinessHero.lede}>
+      <ToolHero crumb={breadcrumb.readiness} path={routes.einvoiceReadiness} heading={readinessHero.heading} lede={readinessHero.lede}>
         <ReadinessChecker />
       </ToolHero>
       <Callback />

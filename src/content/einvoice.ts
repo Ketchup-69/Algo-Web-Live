@@ -437,10 +437,14 @@ export type Guide = {
   sections: GuideSection[];
 };
 
-export const guidesLabel = "E-invoicing guides";
-
-/** Above the heading on the tool pages: the way back to /einvoice. */
-export const backLink = { label: "E-invoicing", href: routes.einvoice };
+/** The breadcrumb above the heading on every page under /einvoice. */
+export const breadcrumb = {
+  label: "Breadcrumb",
+  home: { label: "Home", href: routes.home },
+  section: { label: "E-invoicing", href: routes.einvoice },
+  readiness: "Readiness check",
+  freeCheck: "Free invoice check",
+};
 
 export const guides: Guide[] = [
   {
