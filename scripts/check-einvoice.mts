@@ -6,7 +6,8 @@
 
 import assert from "node:assert/strict";
 import { cleanTrn, parseDate, parseNumber, parseRate } from "../src/lib/einvoice/values.ts";
-import { parseCsv, parseXlsx } from "../src/lib/einvoice/read-file.ts";
+import { parseCsv, parseXlsx, unzipBytes } from "../src/lib/einvoice/read-file.ts";
+import { checkPdfInvoices, extractInvoice, groupLines, type TextItem } from "../src/lib/einvoice/pdf-check.ts";
 import { detectHeaderRow, proposeMapping } from "../src/lib/einvoice/fields.ts";
 import { runCheck, type RuleId } from "../src/lib/einvoice/check.ts";
 import { assess, type ReadinessRules } from "../src/lib/einvoice/readiness.ts";
@@ -180,6 +181,116 @@ await test("readiness", () => {
   const b2c = assess({ entity: "business", revenue: "under_50m", sells: "b2c_only", asp: "not_started", invoicing: "software", monthlyInvoices: 10 }, rules, "2026-11-07");
   assert.equal(b2c.inScope, false);
   assert.deepEqual(b2c.actions, ["watch_b2c"]);
+});
+
+/** A one-page PDF with the given lines of text, top to bottom, like a simple invoice. */
+function buildPdf(lines: [number, number, string][]): Uint8Array {
+  const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+  const stream = lines.map(([x, y, t]) => `BT /F1 10 Tf ${x} ${y} Td (${esc(t)}) Tj ET`).join("\n");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((o, i) => {
+    offsets.push(body.length);
+    body += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) body += `${String(o).padStart(10, "0")} 00000 n \n`;
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(body);
+}
+
+async function pdfLines(bytes: Uint8Array): Promise<string[]> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({ data: bytes, disableFontFace: true, verbosity: 0 });
+  const doc = await task.promise;
+  const page = await doc.getPage(1);
+  const content = await page.getTextContent();
+  const items: TextItem[] = [];
+  for (const item of content.items) if ("str" in item) items.push({ str: item.str, x: item.transform[4], y: item.transform[5] });
+  await task.destroy();
+  return groupLines(items);
+}
+
+// Invented supplier and customer; 1,225.40 + 61.27 VAT = 1,286.67.
+const GOOD: [number, number, string][] = [
+  [40, 800, "Calderyn Office Goods LLC"],
+  [40, 786, "TRN: 100482736150003"],
+  [400, 800, "TAX INVOICE"],
+  [400, 780, "Invoice No: INV-2026-1050"],
+  [400, 766, "Invoice Date: 04/11/2026"],
+  [400, 752, "Due Date: 04/12/2026"],
+  [40, 740, "Bill To:"],
+  [40, 726, "Sablewick Hospitality LLC"],
+  [40, 712, "TRN 100739215840003"],
+  [40, 680, "Description"],
+  [300, 680, "Qty"],
+  [350, 680, "Rate"],
+  [420, 680, "VAT"],
+  [480, 680, "Amount"],
+  [40, 664, "Linen napkins, white"],
+  [300, 664, "12"],
+  [350, 664, "86.40"],
+  [420, 664, "5%"],
+  [480, 664, "1,036.80"],
+  [40, 650, "Table runners, charcoal"],
+  [300, 650, "8"],
+  [350, 650, "23.575"],
+  [420, 650, "5%"],
+  [480, 650, "188.60"],
+  [380, 620, "Subtotal"],
+  [480, 620, "1,225.40"],
+  [380, 606, "VAT 5%"],
+  [480, 606, "61.27"],
+  [380, 592, "Total AED"],
+  [480, 592, "1,286.67"],
+];
+
+await test("PDF: a complete tax invoice reads cleanly", async () => {
+  const lines = await pdfLines(buildPdf(GOOD));
+  const inv = extractInvoice(lines);
+  assert.equal(inv.hasTitle, true);
+  assert.equal(inv.supplierTrn, "100482736150003");
+  assert.equal(inv.customerTrn, "100739215840003");
+  assert.equal(inv.number, "INV-2026-1050");
+  assert.equal(inv.date, "2026-11-04");
+  assert.equal(inv.customer, "Sablewick Hospitality LLC");
+  assert.equal(inv.subtotal?.toFixed(2), "1225.40");
+  assert.equal(inv.vat?.toFixed(2), "61.27");
+  assert.equal(inv.total?.toFixed(2), "1286.67");
+  const result = checkPdfInvoices([{ name: "inv-1050.pdf", lines }]);
+  assert.deepEqual(result.groups, []);
+  assert.equal(result.readyFiles, 1);
+});
+
+await test("PDF: problems are found", async () => {
+  const bad = GOOD.filter(([, , t]) => t !== "TAX INVOICE" && !t.startsWith("TRN 1007")).map(([x, y, t]): [number, number, string] =>
+    t === "1,286.67" ? [x, y, "1,296.67"] : t.startsWith("TRN:") ? [x, y, "TRN: 10048273615"] : [x, y, t],
+  );
+  const lines = await pdfLines(buildPdf(bad));
+  const result = checkPdfInvoices([
+    { name: "bad.pdf", lines },
+    { name: "copy.pdf", lines },
+    { name: "scan.pdf", lines: null, error: "image-only" },
+  ]);
+  const found = new Set(result.groups.map((g) => g.rule));
+  for (const rule of ["PDF-001", "PDF-003", "PDF-004", "PDF-005", "PDF-009", "PDF-011", "PDF-013"] as const) assert.ok(found.has(rule), rule);
+  assert.ok(!found.has("PDF-012"), "VAT is still 5% of the subtotal");
+  assert.equal(result.readyFiles, 0);
+});
+
+await test("ZIP of PDFs opens", async () => {
+  const pdf = new TextDecoder("latin1").decode(buildPdf(GOOD));
+  const zip = await buildXlsx({ "invoices/inv-1050.pdf": pdf, "__MACOSX/._inv.pdf": "x" });
+  const files = await unzipBytes(zip, (n) => n.endsWith(".pdf") && !n.startsWith("__MACOSX/"));
+  assert.deepEqual([...files.keys()], ["invoices/inv-1050.pdf"]);
 });
 
 console.log(`e-invoicing checks: ${passed} passed`);

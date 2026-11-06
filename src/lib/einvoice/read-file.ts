@@ -55,8 +55,11 @@ const decodeXml = (text: string) =>
     .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, "&");
 
-/** The files inside a zip, by name, read from its central directory. */
-async function unzip(buffer: ArrayBuffer, wanted: (name: string) => boolean): Promise<Map<string, string>> {
+/**
+ * The files inside a zip, by name, as bytes, read from its central directory.
+ * Stored and deflated entries only; no encryption, no zip64.
+ */
+export async function unzipBytes(buffer: ArrayBuffer, wanted: (name: string) => boolean): Promise<Map<string, Uint8Array>> {
   const view = new DataView(buffer);
   const bytes = new Uint8Array(buffer);
   let end = -1;
@@ -69,11 +72,12 @@ async function unzip(buffer: ArrayBuffer, wanted: (name: string) => boolean): Pr
   if (end === -1) throw new Error("not-a-zip");
   const entries = view.getUint16(end + 10, true);
   let offset = view.getUint32(end + 16, true);
-  const files = new Map<string, string>();
+  const files = new Map<string, Uint8Array>();
   const decoder = new TextDecoder();
 
   for (let n = 0; n < entries; n++) {
     if (view.getUint32(offset, true) !== 0x02014b50) throw new Error("bad-zip");
+    const flags = view.getUint16(offset + 8, true);
     const method = view.getUint16(offset + 10, true);
     const compressed = view.getUint32(offset + 20, true);
     const nameLength = view.getUint16(offset + 28, true);
@@ -83,16 +87,24 @@ async function unzip(buffer: ArrayBuffer, wanted: (name: string) => boolean): Pr
     const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
     offset += 46 + nameLength + extraLength + commentLength;
     if (!wanted(name)) continue;
+    if (flags & 1) throw new Error("encrypted-zip");
+    if (compressed === 0xffffffff || local === 0xffffffff) throw new Error("zip64");
 
     const dataStart = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const data = bytes.slice(dataStart, dataStart + compressed);
-    if (method === 0) files.set(name, decoder.decode(data));
+    if (method === 0) files.set(name, data);
     else if (method === 8) {
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      files.set(name, await new Response(stream).text());
+      files.set(name, new Uint8Array(await new Response(stream).arrayBuffer()));
     } else throw new Error("unsupported-zip");
   }
   return files;
+}
+
+async function unzip(buffer: ArrayBuffer, wanted: (name: string) => boolean): Promise<Map<string, string>> {
+  const decoder = new TextDecoder();
+  const bytes = await unzipBytes(buffer, wanted);
+  return new Map([...bytes].map(([name, data]) => [name, decoder.decode(data)]));
 }
 
 const columnIndex = (ref: string) => {

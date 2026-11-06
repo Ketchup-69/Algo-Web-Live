@@ -67,6 +67,15 @@ server {
 
     location /_next/static/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
 
+    # The free check's PDF reader runs as an ES module worker (.mjs), which
+    # browsers only accept as JavaScript; nginx's default types omit .mjs.
+    location ~* ^/_next/static/.+\.mjs$ {
+        types { }
+        default_type text/javascript;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml text/plain;
 

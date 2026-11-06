@@ -12,6 +12,7 @@
 
 import type { Field } from "@/lib/einvoice/fields";
 import type { RuleId } from "@/lib/einvoice/check";
+import type { PdfRuleId } from "@/lib/einvoice/pdf-check";
 import type { ActionId, Answers, Group, ReadinessRules } from "@/lib/einvoice/readiness";
 import type { ClosingCopy, HeroCopy, Item, PageMeta, Related, SectionCopy } from "./types";
 import { contactEmbed } from "./contact";
@@ -267,12 +268,12 @@ export const readinessResult = {
 export const freeCheckMeta: PageMeta = {
   title: "Free e-invoicing data check",
   description:
-    "Check a file of your sales invoices against the UAE e-invoicing data rules. It runs in your browser: the file is never uploaded.",
+    "Check your sales invoices, as a spreadsheet or as PDFs, against the UAE e-invoicing data rules. It runs in your browser: files are never uploaded.",
 };
 
 export const freeCheckHero = {
   heading: "Check your invoice data for free.",
-  lede: "Open a CSV or XLSX file of your sales invoices, one row per invoice line. The check runs in your browser: the file is not uploaded, stored or sent anywhere, and no AI reads it.",
+  lede: "Open a CSV or XLSX file of your sales invoices, or the invoices themselves as PDFs: several at once, or in a ZIP. The check runs in your browser. Files are not uploaded, stored or sent anywhere, no AI reads them, and they are cleared from the page once checked.",
 };
 
 export const fieldLabels: Record<Field, string> = {
@@ -297,8 +298,9 @@ export const fieldLabels: Record<Field, string> = {
 };
 
 export const freeCheckTool = {
-  fileLabel: "Choose a file",
-  fileHint: "CSV or XLSX, up to 10 MB. The first worksheet is checked.",
+  fileLabel: "Choose files",
+  fileHint:
+    "One CSV or XLSX file of invoice lines (up to 10 MB, first worksheet), or PDF invoices: one or more PDFs, or ZIPs of PDFs. Up to 200 PDFs of 10 MB each; ZIPs up to 50 MB.",
   sampleButton: "Try it with a sample file",
   sampleDownload: "Download the sample file",
   reading: "Reading the file.",
@@ -307,7 +309,14 @@ export const freeCheckTool = {
     unsupported: "Choose a .csv or .xlsx file. For an older .xls file, save it as .xlsx first.",
     unreadable: "We could not read this file. Save it again as .csv or .xlsx and try once more.",
     empty: "This file has no rows to check.",
+    mixed: "Check a spreadsheet and PDFs separately: choose one spreadsheet, or PDFs and ZIPs.",
+    "too-many": "That is more than 200 PDFs. Check them in smaller batches.",
+    "zip-too-large": "This ZIP is larger than 50 MB. Split it into smaller ZIPs.",
+    "zip-unreadable": "We could not open this ZIP. If it has a password, zip the PDFs again without one.",
+    "no-pdfs": "We found no PDF files to check.",
   },
+  /** `{done}`, `{total}` are filled in. */
+  readingPdfs: "Reading {done} of {total} PDFs.",
   /** `{name}`, `{rows}` are filled in. */
   loaded: "{name}: {rows} rows.",
   mappingHeading: "Check the columns",
@@ -343,7 +352,63 @@ export const freeCheckTool = {
   disclaimer:
     "This check covers common data problems. It is not tax advice, and it does not confirm that your invoices meet every e-invoicing requirement.",
   again: "Check another file",
-  privacyNote: "Your file stays on this device. Close or reload the page and it is gone.",
+  privacyNote:
+    "Your files stay on this device and never leave this page. PDFs and ZIPs are cleared as soon as they have been read; a spreadsheet stays in the page while you adjust its columns. Close or reload the page and everything is gone.",
+};
+
+/** The PDF check's results. */
+export const pdfResults = {
+  /** `{ready}`, `{total}` are filled in. */
+  readyLine: "{ready} of {total} PDFs carry every detail we look for",
+  cleared: "The files have been read and cleared from this page.",
+  foundFiles: "{count} files",
+  foundFile: "1 file",
+  filesLabel: "Files",
+  tableCaption: "What we read from each PDF",
+  columns: { file: "File", number: "Invoice number", date: "Date", supplierTrn: "Your TRN", total: "Total", status: "Status" },
+  status: { ready: "Ready", work: "Needs work", unreadable: "Not readable" },
+  notFound: "Not found",
+  note: "A PDF shows an invoice to a person. Under e-invoicing, the same details go to your provider as structured data from your invoicing system, so whatever this check finds missing in your PDFs is missing there too.",
+  disclaimer:
+    "We read PDFs by their text and labels, so an unusual layout can hide a detail that is there. Look at each finding against the PDF. This is not tax advice.",
+};
+
+/** Per PDF rule: what is wrong and how to fix it. */
+export const pdfRuleCopy: Record<PdfRuleId, { title: string; fix: string }> = {
+  "PDF-001": {
+    title: "Scanned or image-only PDF",
+    fix: "There is no text in this PDF to read, so it cannot be checked. Invoices saved as PDF from an invoicing system normally carry text.",
+  },
+  "PDF-002": {
+    title: "PDF could not be opened",
+    fix: "It may be damaged, password-protected or larger than 10 MB. Save it again without a password and try once more.",
+  },
+  "PDF-003": {
+    title: "No “Tax Invoice” title",
+    fix: "A UAE tax invoice is titled “Tax Invoice”, and a credit note “Tax Credit Note”.",
+  },
+  "PDF-004": { title: "No supplier TRN found", fix: "Your 15-digit TRN has to appear on every tax invoice." },
+  "PDF-005": { title: "A TRN that is not 15 digits", fix: "Check the number next to “TRN”: a UAE TRN has 15 digits." },
+  "PDF-006": { title: "No invoice number found", fix: "Label the number clearly, for example “Invoice No: INV-1050”." },
+  "PDF-007": { title: "No invoice date found", fix: "Show the date of issue, for example “Invoice Date: 04/11/2026”." },
+  "PDF-008": { title: "No customer name found", fix: "Show the customer under a label such as “Bill To”." },
+  "PDF-009": {
+    title: "No customer TRN found",
+    fix: "Business customers registered for VAT need their TRN on the invoice.",
+  },
+  "PDF-010": {
+    title: "Subtotal, VAT or total not found",
+    fix: "Show the amount before VAT, the VAT and the total, each on its own labelled line.",
+  },
+  "PDF-011": { title: "Subtotal plus VAT does not equal the total", fix: "The total should be the subtotal plus VAT. Check the figures." },
+  "PDF-012": {
+    title: "VAT is not 5% of the subtotal",
+    fix: "Expected if some lines are zero-rated or exempt. If not, recalculate the VAT.",
+  },
+  "PDF-013": {
+    title: "The same invoice number in more than one file",
+    fix: "Every invoice needs its own number. Look for duplicates or copies.",
+  },
 };
 
 /** Per rule: what is wrong and how to fix it. `{field}` becomes the field's label. */

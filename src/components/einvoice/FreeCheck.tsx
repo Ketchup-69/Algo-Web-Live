@@ -2,13 +2,15 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button, Status, type StatusTone } from "@/components/ui";
-import { fieldLabels, freeCheckTool as copy, ruleCopy } from "@/content/einvoice";
+import { fieldLabels, freeCheckTool as copy, pdfResults, pdfRuleCopy, ruleCopy } from "@/content/einvoice";
 import { FIELDS, REQUIRED, detectHeaderRow, proposeMapping, type Field, type Mapping } from "@/lib/einvoice/fields";
 import { runCheck, type CheckResult, type IssueGroup, type Severity } from "@/lib/einvoice/check";
 import { readInvoiceFile, type ReadError, type Rows } from "@/lib/einvoice/read-file";
 import { SAMPLE_FILENAME, sampleCsv, sampleRows } from "@/lib/einvoice/sample";
 import { uaeToday } from "@/lib/einvoice/readiness";
 import { fill } from "@/lib/einvoice/format";
+import { checkPdfInvoices, type PdfCheckResult } from "@/lib/einvoice/pdf-check";
+import { collectPdfs, isPdfInput, readPdfs, type PdfReadError } from "@/lib/einvoice/pdf-text";
 import { Panel, controlClass } from "./fields";
 
 type Loaded = { name: string; rows: Rows; headerRow: number; mapping: Mapping };
@@ -25,6 +27,117 @@ const letters = (index: number) => {
 const isFileLevel = (group: IssueGroup) => group.rule.startsWith("UAE-F");
 const isInvoiceLevel = (group: IssueGroup) => group.rule.startsWith("UAE-I");
 
+type IssueRow = { key: string; severity: Severity; title: string; fix: string; found: string; examplesLabel?: string; examples: string[]; more: boolean };
+
+/** Findings, worst first: severity, what is wrong, how to fix it, where. */
+function IssueList({ items }: { items: IssueRow[] }) {
+  return (
+    <ul className="mt-8 flex flex-col">
+      {items.map((item) => (
+        <li key={item.key} className="grid gap-3 border-t border-border py-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
+          <div>
+            <Status tone={TONE[item.severity]}>{copy.severity[item.severity]}</Status>
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-fg">{item.title}</h3>
+            <p className="mt-1 text-base text-fg-muted">{item.fix}</p>
+            <p className="mt-2 text-sm text-fg tabular-nums [overflow-wrap:anywhere]">
+              <span className="font-semibold">{item.found}</span>
+              {item.examplesLabel && item.examples.length > 0 ? (
+                <span className="text-fg-muted">
+                  {". "}
+                  {item.examplesLabel}: {item.examples.join(", ")}
+                  {item.more ? ", …" : ""}
+                </span>
+              ) : null}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The PDF check's results: summary, findings, then what was read from each file. */
+function PdfResults({ result }: { result: PdfCheckResult }) {
+  const total = result.files.length;
+  return (
+    <>
+      <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+        <div>
+          <p className="font-display text-3xl font-bold text-fg tabular-nums">{fill(pdfResults.readyLine, { ready: result.readyFiles, total })}</p>
+          <p className="mt-3 text-base text-fg-muted">{pdfResults.cleared}</p>
+        </div>
+        <dl className="flex gap-6">
+          {(["error", "warning", "info"] as const).map((severity) => (
+            <div key={severity}>
+              <dt className="text-sm text-fg-muted">{copy.countLabels[severity]}</dt>
+              <dd className="font-display text-2xl font-bold text-fg tabular-nums">{result.counts[severity]}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      {result.groups.length === 0 ? (
+        <p className="mt-8 text-base font-semibold text-fg">{copy.noIssues}</p>
+      ) : (
+        <IssueList
+          items={result.groups.map((group) => ({
+            key: group.rule,
+            severity: group.severity,
+            title: pdfRuleCopy[group.rule].title,
+            fix: pdfRuleCopy[group.rule].fix,
+            found: group.count === 1 ? pdfResults.foundFile : fill(pdfResults.foundFiles, { count: group.count }),
+            examplesLabel: pdfResults.filesLabel,
+            examples: group.examples,
+            more: group.count > group.examples.length,
+          }))}
+        />
+      )}
+
+      <div className="mt-8 overflow-x-auto">
+        <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+          <caption className="mb-3 text-left text-base font-semibold text-fg">{pdfResults.tableCaption}</caption>
+          <thead>
+            <tr className="border-b border-border-strong text-fg-muted">
+              {Object.values(pdfResults.columns).map((label) => (
+                <th key={label} scope="col" className="py-2 pr-4 font-semibold">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {result.files.map((file) => {
+              const inv = file.invoice;
+              const value = (v: string | null | undefined) => v ?? <span className="text-fg-muted">{pdfResults.notFound}</span>;
+              return (
+                <tr key={file.name} className="border-b border-border align-top">
+                  <th scope="row" className="max-w-[16rem] py-2.5 pr-4 font-medium text-fg [overflow-wrap:anywhere]">
+                    {file.name}
+                  </th>
+                  <td className="py-2.5 pr-4 text-fg">{inv ? value(inv.number) : ""}</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap text-fg tabular-nums">{inv ? value(inv.date) : ""}</td>
+                  <td className="py-2.5 pr-4 text-fg tabular-nums">{inv ? value(inv.supplierTrn) : ""}</td>
+                  <td className="py-2.5 pr-4 whitespace-nowrap text-fg tabular-nums">{inv ? value(inv.total?.toFixed(2)) : ""}</td>
+                  <td className="py-2.5">
+                    <Status tone={!inv ? "attention" : file.ready ? "success" : "attention"}>
+                      {!inv ? pdfResults.status.unreadable : file.ready ? pdfResults.status.ready : pdfResults.status.work}
+                    </Status>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-8 text-base text-fg">{pdfResults.note}</p>
+      <p className="mt-4 border-t border-border pt-6 text-sm text-fg-muted">{pdfResults.disclaimer}</p>
+    </>
+  );
+}
+
 /**
  * The free invoice check (einvoice/SPEC.md §3A). The visitor opens a CSV or
  * XLSX file, confirms the column mapping and runs the deterministic rules.
@@ -34,7 +147,9 @@ const isInvoiceLevel = (group: IssueGroup) => group.rule.startsWith("UAE-I");
 export function FreeCheck() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState<ReadError | null>(null);
+  const [error, setError] = useState<ReadError | PdfReadError | "mixed" | null>(null);
+  const [pdfProgress, setPdfProgress] = useState<{ done: number; total: number } | null>(null);
+  const [pdfResult, setPdfResult] = useState<PdfCheckResult | null>(null);
   const [sellerTrn, setSellerTrn] = useState("");
   const [result, setResult] = useState<CheckResult | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -50,16 +165,42 @@ export function FreeCheck() {
   };
 
   const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setReading(true);
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+    // Let go of the browser's handle on the chosen files straight away.
+    input.value = "";
+    if (files.length === 0) return;
     setResult(null);
-    const read = await readInvoiceFile(file);
+    setPdfResult(null);
+    setLoaded(null);
+    setError(null);
+
+    if (isPdfInput(files)) {
+      setReading(true);
+      const collected = await collectPdfs(files);
+      if ("error" in collected) {
+        setReading(false);
+        setError(collected.error);
+        return;
+      }
+      setPdfProgress({ done: 0, total: collected.pdfs.length });
+      const read = await readPdfs(collected.pdfs, (done) => setPdfProgress({ done, total: collected.pdfs.length }));
+      setPdfResult(checkPdfInvoices(read));
+      setPdfProgress(null);
+      setReading(false);
+      requestAnimationFrame(() => resultsHeading.current?.focus());
+      return;
+    }
+
+    if (files.length > 1) {
+      setError("mixed");
+      return;
+    }
+    setReading(true);
+    const read = await readInvoiceFile(files[0]);
     setReading(false);
-    if ("error" in read) {
-      setLoaded(null);
-      setError(read.error);
-    } else load(file.name, read.rows);
+    if ("error" in read) setError(read.error);
+    else load(files[0].name, read.rows);
   };
 
   const downloadSample = () => {
@@ -98,6 +239,7 @@ export function FreeCheck() {
   const reset = () => {
     setLoaded(null);
     setResult(null);
+    setPdfResult(null);
     setError(null);
     if (fileInput.current) fileInput.current.value = "";
     fileInput.current?.focus();
@@ -122,7 +264,8 @@ export function FreeCheck() {
               ref={fileInput}
               id="invoice-file"
               type="file"
-              accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              multiple
+              accept=".csv,.xlsx,.pdf,.zip,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,application/zip"
               aria-describedby="invoice-file-hint"
               onChange={onFile}
               className="mt-3 block w-full max-w-md text-base text-fg file:mr-4 file:h-11 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-surface file:px-4 file:font-semibold file:text-fg hover:file:bg-bg-subtle"
@@ -139,7 +282,11 @@ export function FreeCheck() {
         </div>
         <p className="mt-6 text-sm text-fg-muted">{copy.privacyNote}</p>
         <div aria-live="polite">
-          {reading ? <p className="mt-4 text-base text-fg">{copy.reading}</p> : null}
+          {reading ? (
+            <p className="mt-4 text-base text-fg tabular-nums">
+              {pdfProgress ? fill(copy.readingPdfs, pdfProgress) : copy.reading}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="mt-4 border-l-2 border-fg pl-3 text-base font-medium text-fg">
               {copy.errors[error]}
@@ -250,6 +397,19 @@ export function FreeCheck() {
       ) : null}
 
       <div aria-live="polite">
+        {pdfResult ? (
+          <Panel>
+            <h2 ref={resultsHeading} tabIndex={-1} className="font-display text-2xl font-semibold text-fg focus:outline-none">
+              {copy.resultsHeading}
+            </h2>
+            <PdfResults result={pdfResult} />
+            <div className="mt-8">
+              <Button size="lg" variant="secondary" onClick={reset}>
+                {copy.again}
+              </Button>
+            </div>
+          </Panel>
+        ) : null}
         {result ? (
           <Panel>
             <h2 ref={resultsHeading} tabIndex={-1} className="font-display text-2xl font-semibold text-fg focus:outline-none">
@@ -281,39 +441,28 @@ export function FreeCheck() {
             {result.groups.length === 0 ? (
               <p className="mt-8 text-base font-semibold text-fg">{copy.noIssues}</p>
             ) : (
-              <ul className="mt-8 flex flex-col">
-                {result.groups.map((group) => {
+              <IssueList
+                items={result.groups.map((group) => {
                   const text = ruleCopy[group.rule];
                   const field = fieldName(group.field);
-                  return (
-                    <li key={`${group.rule}:${group.field ?? ""}`} className="grid gap-3 border-t border-border py-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                      <div>
-                        <Status tone={TONE[group.severity]}>{copy.severity[group.severity]}</Status>
-                      </div>
-                      <div>
-                        <h3 className="text-base font-semibold text-fg">{fill(text.title, { field })}</h3>
-                        <p className="mt-1 text-base text-fg-muted">{fill(text.fix, { field })}</p>
-                        <p className="mt-2 text-sm text-fg tabular-nums">
-                          <span className="font-semibold">
-                            {isFileLevel(group)
-                              ? copy.foundFile
-                              : group.count === 1
-                                ? isInvoiceLevel(group) ? copy.foundInvoice : copy.foundLine
-                                : fill(isInvoiceLevel(group) ? copy.foundInvoices : copy.foundLines, { count: group.count })}
-                          </span>
-                          {!isFileLevel(group) && group.examples.length > 0 ? (
-                            <span className="text-fg-muted">
-                              {". "}
-                              {isInvoiceLevel(group) ? copy.invoicesLabel : copy.rowsLabel}: {group.examples.join(", ")}
-                              {group.count > group.examples.length ? ", …" : ""}
-                            </span>
-                          ) : null}
-                        </p>
-                      </div>
-                    </li>
-                  );
+                  return {
+                    key: `${group.rule}:${group.field ?? ""}`,
+                    severity: group.severity,
+                    title: fill(text.title, { field }),
+                    fix: fill(text.fix, { field }),
+                    found: isFileLevel(group)
+                      ? copy.foundFile
+                      : group.count === 1
+                        ? isInvoiceLevel(group)
+                          ? copy.foundInvoice
+                          : copy.foundLine
+                        : fill(isInvoiceLevel(group) ? copy.foundInvoices : copy.foundLines, { count: group.count }),
+                    examplesLabel: isFileLevel(group) ? undefined : isInvoiceLevel(group) ? copy.invoicesLabel : copy.rowsLabel,
+                    examples: group.examples,
+                    more: group.count > group.examples.length,
+                  };
                 })}
-              </ul>
+              />
             )}
             <p className="mt-6 border-t border-border pt-6 text-sm text-fg-muted">{copy.disclaimer}</p>
           </Panel>
