@@ -31,7 +31,7 @@ import { routes } from "./site";
  */
 
 export const einvoiceMeta: PageMeta = {
-  title: "UAE E-Invoicing Readiness for SMEs | Algomotive",
+  title: "AlgoInvoice: UAE E-Invoicing Readiness for SMEs | Algomotive",
   description:
     "Get ready for UAE e-invoicing: deadlines, penalties and a free invoice check. We clean and map your invoice data for your Accredited Service Provider.",
 };
