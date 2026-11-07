@@ -1,0 +1,11 @@
+# /etc/logrotate.d/modsecurity
+/var/log/modsecurity/*.log {
+    daily
+    rotate 14
+    maxsize 200M
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
