@@ -44,13 +44,16 @@ export async function collectPdfs(files: File[]): Promise<{ pdfs: { name: string
   return { pdfs };
 }
 
-type PdfJs = typeof import("pdfjs-dist");
+// The legacy build: the standard one relies on JavaScript features most
+// browsers do not ship yet (Math.sumPrecise, Map.getOrInsertComputed), and
+// fails on every file there. The legacy build carries its own fill-ins.
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let library: Promise<PdfJs> | null = null;
 
 /** The PDF library and its worker, loaded once, on first use. */
 function loadLibrary(): Promise<PdfJs> {
-  library ??= import("pdfjs-dist").then((pdfjs) => {
-    pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), {
+  library ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url), {
       type: "module",
     });
     return pdfjs;
