@@ -1,9 +1,14 @@
 /**
  * Reads the text out of PDF invoices in the browser, for pdf-check.ts. The
  * PDF library is loaded only when a visitor chooses a PDF or a ZIP, so the
- * page itself stays light. Nothing is uploaded: the files are read from
- * memory, and each document is destroyed as soon as its text is out, so no
- * copy is kept after the check (einvoice/SPEC.md §3A).
+ * page itself stays light. Files are read from memory, and each document is
+ * destroyed as soon as its text is out, so no copy is kept after the check
+ * (einvoice/SPEC.md §3A).
+ *
+ * The one exception: a PDF with no text (a scan) is read only if the visitor
+ * ticks the option to read scans. Its pages are then drawn as images here and
+ * sent one at a time to this site's scan reader (CLAUDE.md §2), which returns
+ * their text. Nothing else leaves the browser.
  */
 
 import { groupLines, type PdfFile, type TextItem } from "./pdf-check";
@@ -11,6 +16,10 @@ import { unzipBytes } from "./read-file";
 
 /** Limits that keep a browser tab responsive. */
 export const PDF_LIMITS = { files: 200, fileBytes: 100 * 1024 * 1024, zipBytes: 100 * 1024 * 1024 };
+
+/** Scans: pages read per file, the image size sent, and the server's cap. */
+const SCAN = { pages: 5, width: 1600, maxScale: 2.5, quality: 0.85, maxBytes: 4 * 1024 * 1024 };
+const SCAN_URL = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/scan-text`;
 
 export type PdfReadError = "too-many" | "zip-too-large" | "zip-unreadable" | "no-pdfs";
 
@@ -61,8 +70,52 @@ function loadLibrary(): Promise<PdfJs> {
   return library;
 }
 
-/** Text items from every page, for groupLines. */
-export async function pdfText(bytes: Uint8Array, onPage?: (done: number, pages: number) => void): Promise<string[] | "image-only"> {
+/** One page drawn as a JPEG, sized for reading and kept under the server's cap. */
+async function pageImage(page: Awaited<ReturnType<Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>["getPage"]>>): Promise<Blob | null> {
+  const scale = Math.min(SCAN.maxScale, SCAN.width / page.getViewport({ scale: 1 }).width);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  // White under the page: a transparent area would turn black in a JPEG.
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvas, canvasContext: context, viewport }).promise;
+  for (const quality of [SCAN.quality, 0.7, 0.5]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (blob && blob.size <= SCAN.maxBytes) {
+      canvas.width = canvas.height = 0;
+      return blob;
+    }
+  }
+  canvas.width = canvas.height = 0;
+  return null;
+}
+
+/** The text of one scanned page, from the scan reader; null if it could not be read. */
+async function scanText(image: Blob): Promise<string[] | null> {
+  try {
+    const response = await fetch(SCAN_URL, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: image });
+    if (!response.ok) return null;
+    const data: unknown = await response.json();
+    const lines = (data as { lines?: unknown }).lines;
+    return Array.isArray(lines) ? lines.filter((line): line is string => typeof line === "string") : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Text lines from every page, for pdf-check.ts. A PDF with no text is
+ * "image-only", unless `readScans` is set and the scan reader returns its text.
+ */
+export async function pdfText(
+  bytes: Uint8Array,
+  onPage?: (done: number, pages: number) => void,
+  readScans = false,
+): Promise<{ lines: string[]; scanned: boolean } | "image-only"> {
   const pdfjs = await loadLibrary();
   // The library takes ownership of the bytes it is given; it gets its own copy.
   const task = pdfjs.getDocument({ data: bytes.slice(), disableFontFace: true, stopAtErrors: false });
@@ -78,7 +131,19 @@ export async function pdfText(bytes: Uint8Array, onPage?: (done: number, pages: 
       lines.push(...groupLines(items));
       onPage?.(page, doc.numPages);
     }
-    return lines.join("").trim() === "" ? "image-only" : lines;
+    if (lines.join("").trim() !== "") return { lines, scanned: false };
+    if (!readScans) return "image-only";
+
+    const pages = Math.min(doc.numPages, SCAN.pages);
+    const scanned: string[] = [];
+    for (let number = 1; number <= pages; number++) {
+      const image = await pageImage(await doc.getPage(number));
+      const text = image && (await scanText(image));
+      if (!text) return "image-only";
+      scanned.push(...text);
+      onPage?.(number, pages);
+    }
+    return scanned.join("").trim() === "" ? "image-only" : { lines: scanned, scanned: true };
   } finally {
     // Frees the document and everything read from it.
     await task.destroy();
@@ -92,14 +157,19 @@ export async function pdfText(bytes: Uint8Array, onPage?: (done: number, pages: 
 export async function readPdfs(
   pdfs: { name: string; bytes: Uint8Array | null }[],
   onProgress: (done: number, current: number) => void,
+  readScans = false,
 ): Promise<PdfFile[]> {
   const out: PdfFile[] = [];
   for (const [index, pdf] of pdfs.entries()) {
     if (!pdf.bytes) out.push({ name: pdf.name, lines: null, error: "unreadable" });
     else {
       try {
-        const text = await pdfText(pdf.bytes, (page, pages) => onProgress(index, page / pages));
-        out.push(text === "image-only" ? { name: pdf.name, lines: null, error: "image-only" } : { name: pdf.name, lines: text });
+        const text = await pdfText(pdf.bytes, (page, pages) => onProgress(index, page / pages), readScans);
+        out.push(
+          text === "image-only"
+            ? { name: pdf.name, lines: null, error: "image-only" }
+            : { name: pdf.name, lines: text.lines, scanned: text.scanned },
+        );
       } catch {
         out.push({ name: pdf.name, lines: null, error: "unreadable" });
       }

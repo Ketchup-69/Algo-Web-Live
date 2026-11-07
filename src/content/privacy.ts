@@ -5,7 +5,8 @@
  *
  * Naming the form provider and the spam check here is the one exception to
  * the no-vendor-names rule (CLAUDE.md §2, owner decision 28 Oct 2026): privacy
- * law requires the processors to be named. Nowhere else on the site.
+ * law requires the processors to be named. Nowhere else on the site. The scan
+ * reader's AI service is named here too (second exception, 7 Nov 2026).
  *
  * Square brackets in the text mark facts only the company can supply. Each
  * section's `toConfirm` lists what is open in it; both go before approval.
@@ -58,7 +59,8 @@ export const privacyNotice: LegalDoc = {
         "When you use the contact form, we collect what you enter in it: [the form's fields, for example your name, work email, company and message], and the option you choose under “What do you need?”.",
         // PLACEHOLDER: the e-invoicing callback form's fields, exactly as the CRM form has them
         "When you ask for a call back on the e-invoicing pages, we collect what you enter in that form: [the form's fields, for example your name, work email, phone number, company, the best time to call and your message]. It goes to the same CRM as the contact form.",
-        "The e-invoicing readiness check and free invoice check run entirely in your browser. Your answers, and any file you open in the free check, stay on your device: they are not uploaded, stored or sent to us or anyone else, and no AI reads them.",
+        "The e-invoicing readiness check and free invoice check run in your browser. Your answers, and any file you open in the free check, stay on your device: they are not uploaded, stored or sent to us or anyone else.",
+        "The one exception is a scanned PDF, which is a picture with no text to check. Only if you tick “Also read scanned PDFs” are the pages of those PDFs sent, one image at a time, through our server to Ollama, an AI service that reads their text and returns it to your browser. Nothing else is sent: not your other files, and not the results. We do not store the pages or their text, and our server logs record only that a page was read and how long it took. Invoices can contain personal data, such as names and contact details, so only use this option for invoices you are allowed to share with a service provider.",
         "When the contact page loads the form, the form service and its spam check receive standard technical data from your browser: your IP address, browser and device details, the address of the page, and the cookies listed below. The spam check, Google reCAPTCHA, collects hardware and software information, such as device and application data, and sends it to Google for analysis.",
         "When you choose “Book a demo”, the meeting scheduler, provided by HubSpot, opens in a window on the page. It loads only then, never with the page. To book a time you enter your details in it, [the scheduler's fields, for example your name and work email], and the slot you choose; these go to HubSpot, our CRM, and a calendar invitation is sent to you and to our team.",
         "This website has no analytics or advertising cookies. It keeps two small items in your browser's own storage, both listed below: your light or dark theme, if you choose one, and a flag that lets the contact page reload once if the form does not appear.",
@@ -101,20 +103,22 @@ export const privacyNotice: LegalDoc = {
           list: [
             "HubSpot provides the contact form and the customer relationship management system where your enquiry is stored. Our account is set up in HubSpot's EU data region. See [HubSpot's privacy policy](https://legal.hubspot.com/privacy-policy).",
             "Google reCAPTCHA protects the form from spam. Its use is subject to Google's [Privacy Policy](https://policies.google.com/privacy) and [Terms of Service](https://policies.google.com/terms).",
+            // PLACEHOLDER: Ollama's retention of the page images, from its terms for the cloud API
+            "Ollama reads the text of scanned PDF pages in the free invoice check, only when you choose that option. [How long Ollama keeps the images, if at all.] See [Ollama's privacy policy](https://ollama.com/privacy).",
             "The companies that host this website and our email, which process data on our behalf.",
             "Professional advisers, and authorities where the law requires it.",
           ],
         },
       ],
       toConfirm:
-        "The data-processing terms in place with each provider, and the data region in the account settings. Once the blog reads posts from HubSpot, images in posts load from HubSpot's file hosting, which receives the reader's IP address: add that here.",
+        "The data-processing terms in place with each provider, and the data region in the account settings. For Ollama: its retention of the page images and where it processes them, from its terms for the cloud API. Once the blog reads posts from HubSpot, images in posts load from HubSpot's file hosting, which receives the reader's IP address: add that here.",
     },
     {
       id: "transfers",
       heading: "Transfers outside the UAE",
       blocks: [
         // PLACEHOLDER: the legal basis relied on for each transfer
-        "Your enquiry is stored in HubSpot's EU data region, outside the UAE. reCAPTCHA sends data to Google, which may process it in the United States and other countries. We transfer personal data outside the UAE only where the law allows it [state the basis relied on for each transfer].",
+        "Your enquiry is stored in HubSpot's EU data region, outside the UAE. reCAPTCHA sends data to Google, which may process it in the United States and other countries. Scanned pages you choose to have read are sent to Ollama [where Ollama processes them]. We transfer personal data outside the UAE only where the law allows it [state the basis relied on for each transfer].",
       ],
       toConfirm: "Legal counsel to confirm the basis for each transfer.",
     },

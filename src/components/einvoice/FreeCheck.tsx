@@ -15,6 +15,7 @@ import { uaeToday } from "@/lib/einvoice/readiness";
 import { fill, wholeAmount } from "@/lib/einvoice/format";
 import { checkPdfInvoices, type PdfCheckResult } from "@/lib/einvoice/pdf-check";
 import { collectPdfs, isPdfInput, readPdfs, type PdfReadError } from "@/lib/einvoice/pdf-text";
+import { routes } from "@/content/site";
 import { Panel, controlClass } from "./fields";
 
 type Loaded = { name: string; rows: Rows; headerRow: number; mapping: Mapping };
@@ -186,6 +187,7 @@ function PdfResults({ result }: { result: PdfCheckResult }) {
                     <Status tone={!inv ? "attention" : file.ready ? "success" : "attention"}>
                       {!inv ? pdfResults.status.unreadable : file.ready ? pdfResults.status.ready : pdfResults.status.work}
                     </Status>
+                    {file.scanned && <span className="mt-1 block text-xs text-fg-muted">{pdfResults.fromScan}</span>}
                   </td>
                 </tr>
               );
@@ -194,6 +196,7 @@ function PdfResults({ result }: { result: PdfCheckResult }) {
         </table>
       </div>
 
+      {result.files.some((file) => file.scanned) && <p className="mt-4 text-sm text-fg-muted">{pdfResults.scanNote}</p>}
       <p className="mt-8 text-base text-fg">{pdfResults.note}</p>
       <p className="mt-4 border-t border-border pt-6 text-sm text-fg-muted">{pdfResults.disclaimer}</p>
     </>
@@ -228,6 +231,8 @@ export function FreeCheck() {
   };
 
   const [dragging, setDragging] = useState(false);
+  // Off by default: a scan's pages are sent to the scan reader only if ticked.
+  const [readScans, setReadScans] = useState(false);
   /** Drag events fire on every child entered and left; count them. */
   const dragDepth = useRef(0);
 
@@ -282,7 +287,7 @@ export function FreeCheck() {
       }
       const total = collected.pdfs.length;
       setPdfProgress({ done: 0, total, current: 0 });
-      const read = await readPdfs(collected.pdfs, (done, current) => setPdfProgress({ done, total, current }));
+      const read = await readPdfs(collected.pdfs, (done, current) => setPdfProgress({ done, total, current }), readScans);
       setPdfResult(checkPdfInvoices(read));
       setPdfProgress(null);
       setReading(false);
@@ -400,6 +405,25 @@ export function FreeCheck() {
             </span>
             {copy.privacyNote}
           </p>
+          <div className="mt-4 flex max-w-xl items-start gap-3 text-left">
+            <input
+              id="read-scans"
+              type="checkbox"
+              checked={readScans}
+              onChange={(event) => setReadScans(event.target.checked)}
+              disabled={reading}
+              aria-describedby="read-scans-hint"
+              className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--fg)] disabled:cursor-not-allowed"
+            />
+            <div>
+              <label htmlFor="read-scans" className="cursor-pointer text-sm font-semibold text-fg">
+                {copy.readScansLabel}
+              </label>
+              <p id="read-scans-hint" className="mt-1 text-sm text-fg-muted">
+                {copy.readScansHint} <Link href={routes.privacy}>{copy.privacyLink}</Link>
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

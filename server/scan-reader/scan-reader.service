@@ -1,0 +1,33 @@
+# systemd unit for the scan reader. Install:
+#   sudo install -d /opt/algomotive-scan-reader
+#   sudo cp server/scan-reader/server.mjs /opt/algomotive-scan-reader/
+#   sudo cp server/scan-reader/scan-reader.service /etc/systemd/system/algomotive-scan-reader.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now algomotive-scan-reader
+# The key goes in /etc/algomotive/ollama.env (root only, mode 600):
+#   OLLAMA_API_KEY=...
+[Unit]
+Description=Algomotive scan reader for the free invoice check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/algomotive/ollama.env
+# Node 22. Adjust if node lives elsewhere (`command -v node`).
+ExecStart=/usr/local/bin/node /opt/algomotive-scan-reader/server.mjs
+Restart=on-failure
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

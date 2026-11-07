@@ -186,13 +186,16 @@ export function extractInvoice(lines: string[]): ExtractedInvoice {
 }
 
 /** A file after reading: its text lines, or why it could not be read. */
-export type PdfFile = { name: string; lines: string[] | null; error?: "image-only" | "unreadable" };
+/** `scanned`: the text came from the scan reader, not the PDF's own text. */
+export type PdfFile = { name: string; lines: string[] | null; error?: "image-only" | "unreadable"; scanned?: boolean };
 
 export type PdfFileResult = {
   name: string;
   invoice: ExtractedInvoice | null;
   /** True when no error was found in this file. */
   ready: boolean;
+  /** Read from a scan: the values may carry reading mistakes. */
+  scanned: boolean;
 };
 
 export type PdfIssueGroup = { rule: PdfRuleId; severity: Severity; count: number; examples: string[] };
@@ -226,7 +229,7 @@ export function checkPdfInvoices(files: PdfFile[]): PdfCheckResult {
   const results: PdfFileResult[] = files.map((file) => {
     if (!file.lines || file.error) {
       add(file.error === "image-only" ? "PDF-001" : "PDF-002", file.name);
-      return { name: file.name, invoice: null, ready: false };
+      return { name: file.name, invoice: null, ready: false, scanned: false };
     }
     const inv = extractInvoice(file.lines);
     if (!inv.hasTitle) add("PDF-003", file.name);
@@ -241,7 +244,7 @@ export function checkPdfInvoices(files: PdfFile[]): PdfCheckResult {
       if (inv.subtotal.plus(inv.vat).minus(inv.total).abs().gt(TOLERANCE)) add("PDF-011", file.name);
       if (inv.subtotal.times("0.05").minus(inv.vat).abs().gt(TOLERANCE)) add("PDF-012", file.name);
     }
-    return { name: file.name, invoice: inv, ready: true };
+    return { name: file.name, invoice: inv, ready: true, scanned: file.scanned === true };
   });
 
   // The same invoice number in more than one file.

@@ -210,7 +210,7 @@ export const einvoiceFaq: SectionCopy & { items: { question: string; answer: str
     {
       question: "Is my invoice data uploaded when I use the free check?",
       answer:
-        "No. The check runs in your browser. Your files are not uploaded, stored or sent anywhere, no AI reads them, and they are cleared from the page once checked.",
+        "Not unless you choose. The check runs in your browser: your files are not uploaded or stored, and they are cleared from the page once checked. The one exception is a scanned PDF, which has no text to read. If you tick “Also read scanned PDFs”, the pages of those PDFs, and nothing else, are sent to an AI service that reads their text.",
     },
   ],
 };
@@ -323,12 +323,12 @@ export const readinessResult = {
 export const freeCheckMeta: PageMeta = {
   title: "Free UAE E-Invoice Data Checker for PDF and CSV | Algomotive",
   description:
-    "Check your invoices for UAE e-invoicing: TRNs, VAT, dates and totals in PDFs, ZIPs, CSV or XLSX files. It runs in your browser; nothing is uploaded.",
+    "Check your invoices for UAE e-invoicing: TRNs, VAT, dates and totals in PDFs, ZIPs, CSV or XLSX. It runs in your browser; scans are read only if you choose.",
 };
 
 export const freeCheckHero = {
   heading: "Check your invoice data for free.",
-  lede: "Open a CSV or XLSX file of your sales invoices, or the invoices themselves as PDFs: several at once, or in a ZIP. The check runs in your browser. Files are not uploaded, stored or sent anywhere, no AI reads them, and they are cleared from the page once checked.",
+  lede: "Open a CSV or XLSX file of your sales invoices, or the invoices themselves as PDFs: several at once, or in a ZIP. The check runs in your browser. Files are not uploaded or stored, and they are cleared from the page once checked. Scanned PDFs are the one exception: if you choose, their pages are sent to an AI service that reads the text.",
 };
 
 export const fieldLabels: Record<Field, string> = {
@@ -418,7 +418,11 @@ export const freeCheckTool = {
   disclaimer:
     "This check covers common data problems. It is not tax advice, and it does not confirm that your invoices meet every e-invoicing requirement.",
   again: "Check another file",
-  privacyNote: "Files stay on this device. Nothing is uploaded.",
+  privacyNote: "Files stay on this device. Nothing is uploaded unless you tick the option below.",
+  readScansLabel: "Also read scanned PDFs",
+  readScansHint:
+    "A scanned PDF is a picture of an invoice, with no text to check. Tick this to send the pages of those PDFs, and only those, to an AI service that reads their text. We do not keep them.",
+  privacyLink: "Privacy notice",
 };
 
 /**
@@ -450,6 +454,11 @@ export const pdfResults = {
   tableCaption: "What we read from each PDF",
   columns: { file: "File", number: "Invoice number", date: "Date", supplierTrn: "Your TRN", total: "Total", status: "Status" },
   status: { ready: "Ready", work: "Needs work", unreadable: "Not readable" },
+  /** Beside the status of a PDF whose text came from a scan. */
+  fromScan: "Read from scan",
+  /** Under the table when any PDF was read from a scan. */
+  scanNote:
+    "PDFs marked “Read from scan” were read from an image by AI. Reading mistakes are possible, especially in numbers: compare those values with the PDF.",
   notFound: "Not found",
   note: "A PDF shows an invoice to a person. Under e-invoicing, the same details go to your provider as structured data from your invoicing system, so whatever this check finds missing in your PDFs is missing there too.",
   disclaimer:
@@ -460,7 +469,7 @@ export const pdfResults = {
 export const pdfRuleCopy: Record<PdfRuleId, { title: string; fix: string }> = {
   "PDF-001": {
     title: "Scanned or image-only PDF",
-    fix: "There is no text in this PDF to read, so it cannot be checked. Invoices saved as PDF from an invoicing system normally carry text.",
+    fix: "There is no text in this PDF to read. Tick “Also read scanned PDFs” and check it again to have its pages read, or use the PDF saved from your invoicing system, which normally carries text.",
   },
   "PDF-002": {
     title: "PDF could not be opened",
