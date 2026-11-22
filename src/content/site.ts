@@ -129,7 +129,7 @@ export const site: SiteConfig = {
     helpdesk: "helpdesk@algomotiveai.com",
   },
 
-  portal: { label: "Customer Portal", href: "https://portal.algomotiveai.com" },
+  portal: { label: "Customer Portal", href: "https://flow.algomotiveai.com" },
 
   cta: { label: "Talk to Algomotive", href: routes.contact },
 
