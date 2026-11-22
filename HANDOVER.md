@@ -99,7 +99,9 @@ If `server/scan-reader/server.mjs` changed, also: `sudo install -m 644 server/sc
    sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full'
    sudo ufw allow in on <private interface>    # only if agents connect there
    sudo ufw enable
+   sudo systemctl enable ufw    # `ufw enable` alone does not start it after a reboot
    ```
+   Check after the next reboot that `sudo ufw status` still says active: on 7 Nov 2026 the firewall was lost at a reboot this way and stayed off until 23 Nov.
 9. **Check:** every page loads over HTTPS; `http://` and the bare domain end at `https://www.`; the four old addresses redirect; the form on `/contact` draws; Book a demo opens; the free check reads a PDF, and a scanned PDF with the option ticked.
 
 ### Running it
