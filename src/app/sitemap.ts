@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: routes.security, priority: 0.8 },
     { path: routes.about, priority: 0.7 },
     { path: routes.contact, priority: 0.7 },
+    { path: routes.bookDemo, priority: 0.7 },
     { path: routes.einvoice, priority: 0.8 },
     { path: routes.einvoiceReadiness, priority: 0.7 },
     { path: routes.einvoiceFreeCheck, priority: 0.7 },

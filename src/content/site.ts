@@ -17,6 +17,7 @@ export const routes = {
   security: "/security/",
   about: "/about/",
   contact: "/contact/",
+  bookDemo: "/book-a-demo/",
   privacy: "/privacy/",
   terms: "/terms/",
   blog: "/blog/",
@@ -62,14 +63,12 @@ export type SiteConfig = {
   /** The one action in the header and the mobile menu. */
   cta: Cta;
   /**
-   * "Book a demo": the header, every hero and every closing band. Opens a
-   * dialog with the CRM's meetings scheduler (owner decision, 5 Nov 2026).
+   * "Book a demo": the header, every hero and every closing band. Each one
+   * links to /book-a-demo, where the CRM's meetings scheduler sits on the
+   * page itself (owner decision, 12 Dec 2026; a dialog before that).
    */
   bookDemo: {
     label: string;
-    title: string;
-    intro: string;
-    close: string;
     loading: string;
     /** Shown in place of the scheduler when no address is set or it cannot load. */
     fallback: { lead: string; after: string };
@@ -135,9 +134,6 @@ export const site: SiteConfig = {
 
   bookDemo: {
     label: "Book a demo",
-    title: "Book a demo",
-    intro: "Pick a time that suits you. The calendar shows the slots our team has open, in your own time zone.",
-    close: "Close",
     loading: "Loading the calendar",
     fallback: {
       lead: "The calendar is not available here yet. Email",

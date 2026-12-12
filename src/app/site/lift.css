@@ -140,24 +140,8 @@
 }
 
 /* ------------------------------------------------------------ book a demo --
-   The scheduler dialog (BookDemo.tsx). Opens with a short fade and lift from
-   just below; closes at once. The scheduler's own frame fills the panel. */
-.book-demo[open] {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 220ms var(--ease-out),
-    transform 260ms var(--ease-out);
-  @starting-style {
-    opacity: 0;
-    transform: translateY(12px) scale(0.985);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .book-demo[open] {
-    transition: none;
-  }
-}
+   The scheduler on /book-a-demo (MeetingsScheduler.tsx). Its own frame fills
+   the panel. */
 .book-demo-frame iframe {
   display: block;
   width: 100% !important;
